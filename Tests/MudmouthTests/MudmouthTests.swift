@@ -1,10 +1,9 @@
 import Foundation
 import Gzip
+@testable import MudmouthCore
 import NIO
 import NIOHTTP1
 import XCTest
-
-@testable import MudmouthCore
 
 private let allowedHost: String = "api.lp1.av5ja.srv.nintendo.net"
 
@@ -52,7 +51,7 @@ internal final class MudmouthTests: XCTestCase {
         try channel.writeInbound(HTTPServerRequestPart.head(.init(version: .http1_1, method: method, uri: uri)))
         // 拒否した後に届いたデータは無視する
         try channel.writeInbound(HTTPServerRequestPart.end(nil))
-        guard case .head(let head) = try channel.readOutbound(as: HTTPServerResponsePart.self)
+        guard case let .head(head) = try channel.readOutbound(as: HTTPServerResponsePart.self)
         else {
             XCTFail("Missing response head", line: line)
             return
@@ -86,7 +85,7 @@ internal final class MudmouthTests: XCTestCase {
         let head: HTTPRequestHead = .init(version: .http1_1, method: .CONNECT, uri: "\(allowedHost):443")
         try channel.writeInbound(HTTPServerRequestPart.head(head))
         try channel.writeInbound(HTTPServerRequestPart.end(nil))
-        guard case .head(let response) = try channel.readOutbound(as: HTTPServerResponsePart.self)
+        guard case let .head(response) = try channel.readOutbound(as: HTTPServerResponsePart.self)
         else {
             XCTFail("Missing response head")
             return
@@ -121,7 +120,7 @@ internal final class MudmouthTests: XCTestCase {
 
         let response: ByteBuffer = try XCTUnwrap(try channel.readOutbound(as: ByteBuffer.self))
         XCTAssertTrue(String(buffer: response).hasPrefix("HTTP/1.1 200 OK\r\n"))
-        var forwarded: String = ""
+        var forwarded = ""
         while let buffer: ByteBuffer = try client.readOutbound(as: ByteBuffer.self) {
             forwarded += String(buffer: buffer)
         }
@@ -154,7 +153,7 @@ internal final class MudmouthTests: XCTestCase {
         try sendRequest(uri: "/api/bullet_tokens", to: channel)
         try sendResponse(body: .init(string: #"{"bulletToken":"other"}"#), to: channel)
         XCTAssertTrue(captured.isEmpty)
-        try sendResponse(body: .init(bytes: try Data(#"{"bulletToken":"token"}"#.utf8).gzipped()), to: channel)
+        try sendResponse(body: .init(bytes: Data(#"{"bulletToken":"token"}"#.utf8).gzipped()), to: channel)
         XCTAssertEqual(captured.count, 1)
         XCTAssertEqual(captured.first?.body.bulletToken, "token")
         _ = try channel.finish(acceptAlreadyClosed: true)
@@ -168,7 +167,7 @@ internal final class MudmouthTests: XCTestCase {
         let body: ByteBuffer = .init(repeating: 0, count: HTTP.maxBodyBytes + 1)
         try sendResponse(body: body, to: channel)
         XCTAssertTrue(captured.isEmpty)
-        guard case .body(.byteBuffer(let forwarded)) = try channel.readOutbound(as: HTTPServerResponsePart.self)
+        guard case let .body(.byteBuffer(forwarded)) = try channel.readOutbound(as: HTTPServerResponsePart.self)
         else {
             XCTFail("Missing response body")
             return
@@ -225,7 +224,7 @@ internal final class MudmouthTests: XCTestCase {
 
     func testInflationIsLimited() throws {
         let data: Data = .init(repeating: 0, count: 100_000)
-        let buffer: ByteBuffer = .init(bytes: try data.gzipped())
+        let buffer: ByteBuffer = try .init(bytes: data.gzipped())
         XCTAssertLessThan(buffer.readableBytes, 1_000)
         XCTAssertEqual(buffer.inflated(maxBytes: 100_000), data)
         XCTAssertNil(buffer.inflated(maxBytes: 99_999))

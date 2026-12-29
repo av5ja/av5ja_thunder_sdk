@@ -18,7 +18,7 @@ public enum GameWebToken {
         public let iat: Date
         let links: Links
     }
-    
+
     internal struct NetworkServiceAccount: Codable {
         let id: String
     }

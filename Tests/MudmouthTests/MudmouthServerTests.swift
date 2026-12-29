@@ -1,12 +1,11 @@
 import Foundation
+@testable import MudmouthCore
 import NIO
 import NIOHTTP1
 import os
 import QuantumLeapKeychain
 import Security
 import XCTest
-
-@testable import MudmouthCore
 
 private final class CountingKeychainStore: KeychainStoring, Sendable {
     private let backing: InMemoryKeychainStore
@@ -22,7 +21,7 @@ private final class CountingKeychainStore: KeychainStoring, Sendable {
     }
 
     var setCount: Int {
-        state.withLock({ $0 })
+        state.withLock { $0 }
     }
 
     init(initialValues: [String: Data] = [:]) {
@@ -35,7 +34,7 @@ private final class CountingKeychainStore: KeychainStoring, Sendable {
 
     func set(_ value: Data, forKey key: String) throws(KeychainError) {
         try backing.set(value, forKey: key)
-        state.withLock({ $0 += 1 })
+        state.withLock { $0 += 1 }
     }
 
     func remove(_ key: String) throws(KeychainError) {
@@ -57,6 +56,53 @@ private struct FailingWriteKeychainStore: KeychainStoring, Sendable {
     func remove(_ key: String) throws(KeychainError) {}
 }
 
+private final class FlakyRemoveKeychainStore: KeychainStoring, Sendable {
+    private struct State: Sendable {
+        var removeError: KeychainError?
+        var removeCallCount: Int = 0
+    }
+
+    private let backing: InMemoryKeychainStore
+    private let state: OSAllocatedUnfairLock<State>
+
+    var removeError: KeychainError? {
+        get { state.withLock { $0.removeError } }
+        set { state.withLock { $0.removeError = newValue } }
+    }
+
+    var removeCallCount: Int {
+        state.withLock { $0.removeCallCount }
+    }
+
+    var storedKeys: Set<String> {
+        backing.storedKeys
+    }
+
+    init(initialValues: [String: Data] = [:], removeError: KeychainError? = nil) {
+        backing = .init(initialValues: initialValues)
+        state = .init(initialState: State(removeError: removeError))
+    }
+
+    func data(forKey key: String) throws(KeychainError) -> Data? {
+        try backing.data(forKey: key)
+    }
+
+    func set(_ value: Data, forKey key: String) throws(KeychainError) {
+        try backing.set(value, forKey: key)
+    }
+
+    func remove(_ key: String) throws(KeychainError) {
+        let error: KeychainError? = state.withLock { state in
+            state.removeCallCount += 1
+            return state.removeError
+        }
+        if let error {
+            throw error
+        }
+        try backing.remove(key)
+    }
+}
+
 internal final class MudmouthServerTests: XCTestCase {
     // MARK: - Certificate
 
@@ -64,9 +110,9 @@ internal final class MudmouthServerTests: XCTestCase {
         let channel: EmbeddedChannel = .init(handler: CertificateHandler(pemString: "証明書"))
         try channel.writeInbound(HTTPServerRequestPart.head(.init(version: .http1_1, method: .GET, uri: "/")))
         try channel.writeInbound(HTTPServerRequestPart.end(nil))
-        guard case .head(let head) = try channel.readOutbound(as: HTTPServerResponsePart.self),
-            case .body(.byteBuffer(let body)) = try channel.readOutbound(as: HTTPServerResponsePart.self),
-            case .end = try channel.readOutbound(as: HTTPServerResponsePart.self)
+        guard case let .head(head) = try channel.readOutbound(as: HTTPServerResponsePart.self),
+              case let .body(.byteBuffer(body)) = try channel.readOutbound(as: HTTPServerResponsePart.self),
+              case .end = try channel.readOutbound(as: HTTPServerResponsePart.self)
         else {
             XCTFail("Incomplete response")
             return
@@ -136,10 +182,47 @@ internal final class MudmouthServerTests: XCTestCase {
         XCTAssertEqual(synchronized.storedKeys, [CertificateKeychainStore.identifier])
     }
 
+    func testRetriesLegacyCleanupAfterFailedMigrationDelete() throws {
+        let original: Configuration = .default
+        let encoded: Data = try JSONEncoder().encode(original)
+        let primary: InMemoryKeychainStore = .init()
+        let synchronized: FlakyRemoveKeychainStore = .init(
+            initialValues: [CertificateKeychainStore.identifier: encoded],
+            removeError: .locked
+        )
+        let store: CertificateKeychainStore = .init(primary: primary, synchronized: synchronized)
+
+        // 移行で端末側への保存が成功した後に移行元の削除が失敗しても、例外を投げずに移行を完了する
+        let migrated: Configuration = try XCTUnwrap(try store.loadConfiguration())
+        XCTAssertEqual(migrated.fingerprint, original.fingerprint)
+        XCTAssertEqual(primary.storedKeys, [CertificateKeychainStore.identifier])
+        XCTAssertEqual(synchronized.storedKeys, [CertificateKeychainStore.identifier])
+        XCTAssertEqual(synchronized.removeCallCount, 1)
+
+        // 次回の読み込みでも移行元の削除が再試行される
+        let loadedWhileLocked: Configuration = try XCTUnwrap(try store.loadConfiguration())
+        XCTAssertEqual(loadedWhileLocked.fingerprint, original.fingerprint)
+        XCTAssertEqual(synchronized.storedKeys, [CertificateKeychainStore.identifier])
+        XCTAssertEqual(synchronized.removeCallCount, 2)
+
+        // 削除できるようになれば、その後の読み込みで残っていた移行元が片付く
+        synchronized.removeError = nil
+        let loadedAfterRecovery: Configuration = try XCTUnwrap(try store.loadConfiguration())
+        XCTAssertEqual(loadedAfterRecovery.fingerprint, original.fingerprint)
+        XCTAssertEqual(primary.storedKeys, [CertificateKeychainStore.identifier])
+        XCTAssertTrue(synchronized.storedKeys.isEmpty)
+        XCTAssertEqual(synchronized.removeCallCount, 3)
+
+        // 一度削除が完了した後は、以降の読み込みで移行元の削除を再実行しない
+        let loadedAfterCleanup: Configuration = try XCTUnwrap(try store.loadConfiguration())
+        XCTAssertEqual(loadedAfterCleanup.fingerprint, original.fingerprint)
+        XCTAssertEqual(synchronized.removeCallCount, 3)
+    }
+
     func testSaveAndRemoveManagePrimaryAndSynchronizedStores() throws {
         let primary: InMemoryKeychainStore = .init()
-        let synchronized: InMemoryKeychainStore = .init(
-            initialValues: [CertificateKeychainStore.identifier: try JSONEncoder().encode(Configuration.default)]
+        let synchronized: InMemoryKeychainStore = try .init(
+            initialValues: [CertificateKeychainStore.identifier: JSONEncoder().encode(Configuration.default)]
         )
         let store: CertificateKeychainStore = .init(primary: primary, synchronized: synchronized)
         let updated: Configuration = .default
@@ -148,7 +231,7 @@ internal final class MudmouthServerTests: XCTestCase {
         XCTAssertTrue(synchronized.storedKeys.isEmpty)
         XCTAssertEqual(try store.loadConfiguration()?.fingerprint, updated.fingerprint)
 
-        try synchronized.set(try JSONEncoder().encode(Configuration.default), forKey: CertificateKeychainStore.identifier)
+        try synchronized.set(JSONEncoder().encode(Configuration.default), forKey: CertificateKeychainStore.identifier)
         try store.removeConfiguration()
         XCTAssertTrue(primary.storedKeys.isEmpty)
         XCTAssertTrue(synchronized.storedKeys.isEmpty)

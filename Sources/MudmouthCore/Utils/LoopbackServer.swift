@@ -52,33 +52,33 @@ internal final class LoopbackServer: @unchecked Sendable {
     /// 起動済みなら何もしない
     @discardableResult
     func start() -> Task<Void, Error> {
-        enqueue({ try await self.performStart() })
+        enqueue { try await self.performStart() }
     }
 
     /// 停止済みなら何もしない
     @discardableResult
     func stop() -> Task<Void, Error> {
-        enqueue({ await self.performStop() })
+        enqueue { await self.performStop() }
     }
 
     /// 停止して、以降の`start()`を失敗させる
     @discardableResult
     func invalidate() -> Task<Void, Error> {
-        enqueue({
+        enqueue {
             self.isInvalidated = true
             await self.performStop()
-        })
+        }
     }
 
     /// 待ち受け中のアドレス(停止中は`nil`)
     func localAddress() async -> SocketAddress? {
         let address: UncheckedBox<SocketAddress?> = .init(nil)
-        _ = await enqueue({ address.value = self.running?.channel.localAddress }).result
+        _ = await enqueue { address.value = self.running?.channel.localAddress }.result
         return address.value
     }
 
     private func enqueue(_ operation: @escaping @Sendable () async throws -> Void) -> Task<Void, Error> {
-        lock.withLock({
+        lock.withLock {
             let previous: Task<Void, Error>? = tail
             let task: Task<Void, Error> = .init(operation: {
                 _ = await previous?.result
@@ -86,7 +86,7 @@ internal final class LoopbackServer: @unchecked Sendable {
             })
             tail = task
             return task
-        })
+        }
     }
 
     private func performStart() async throws {

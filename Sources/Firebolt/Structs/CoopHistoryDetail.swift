@@ -16,7 +16,7 @@ public enum CoopHistoryDetail {
         public let nplnUserId: String
         public let playTime: Date
         public let uuid: UUID
-        
+
         init(_ value: String) throws {
             guard let decodedString = value.base64DecodedString,
                   let nplnUserId: String = decodedString.capture(pattern: #"-u-([a-z0-9]{20})"#, group: 1),
@@ -44,7 +44,7 @@ public enum CoopHistoryDetail {
     }
 }
 
-fileprivate extension FormatStyle where Self == Date.ISO8601FormatStyle {
+private extension FormatStyle where Self == Date.ISO8601FormatStyle {
     /// 20240531T123456 (UTC)
     static var playTime: Self {
         Date.ISO8601FormatStyle(dateSeparator: .omitted, timeSeparator: .omitted, timeZone: .gmt)

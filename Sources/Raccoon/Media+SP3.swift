@@ -8,13 +8,13 @@
 
 import Foundation
 
-extension Media.SP3 {
-    public enum JPG: String, StaticMedia {
+public extension Media.SP3 {
+    enum JPG: String, StaticMedia {
         case BattleHistoryHeader = "battle-history-header.jpg"
         case Visual = "visual.jpg"
     }
 
-    public enum PNG: String, StaticMedia {
+    enum PNG: String, StaticMedia {
         case Bg = "bg.png"
         case Bg1Alpha = "bg_1_alpha.png"
         case BgGray1 = "bg_gray_1.png"
@@ -71,7 +71,7 @@ extension Media.SP3 {
         case Welcome = "welcome.png"
     }
 
-    public enum WOFF: String, StaticMedia {
+    enum WOFF: String, StaticMedia {
         case Splatoon1ChzhLevel1 = "Splatoon1CHzh-level1.woff"
         case Splatoon1ChzhLevel2 = "Splatoon1CHzh-level2.woff"
         case Splatoon1JpHiraganaKatakana = "Splatoon1JP-hiragana-katakana.woff"
@@ -93,7 +93,7 @@ extension Media.SP3 {
         case Splatoon2TwzhLevel2 = "Splatoon2TWzh-level2.woff"
     }
 
-    public enum WOFF2: String, StaticMedia {
+    enum WOFF2: String, StaticMedia {
         case Splatoon1ChzhLevel1 = "Splatoon1CHzh-level1.woff2"
         case Splatoon1ChzhLevel2 = "Splatoon1CHzh-level2.woff2"
         case Splatoon1CjkCommon = "Splatoon1-cjk-common.woff2"

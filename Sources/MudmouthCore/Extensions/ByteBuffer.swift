@@ -12,7 +12,7 @@ import zlib
 
 extension ByteBuffer {
     var data: Data {
-        withUnsafeReadableBytes({ Data($0) })
+        withUnsafeReadableBytes { Data($0) }
     }
 
     /// gzipで圧縮されていれば展開し、そうでなければそのまま返す
@@ -23,7 +23,7 @@ extension ByteBuffer {
         else {
             return readableBytes <= maxBytes ? data : nil
         }
-        return withUnsafeReadableBytes({ Self.gunzip($0, maxBytes: maxBytes) })
+        return withUnsafeReadableBytes { Self.gunzip($0, maxBytes: maxBytes) }
     }
 
     private static func gunzip(_ source: UnsafeRawBufferPointer, maxBytes: Int) -> Data? {
@@ -43,12 +43,12 @@ extension ByteBuffer {
         var output: Data = .init()
         var chunk: [UInt8] = .init(repeating: 0, count: 16 * 1_024)
         while true {
-            let (status, count): (Int32, Int) = chunk.withUnsafeMutableBufferPointer({ pointer in
+            let (status, count): (Int32, Int) = chunk.withUnsafeMutableBufferPointer { pointer in
                 stream.next_out = pointer.baseAddress
                 stream.avail_out = uInt(pointer.count)
                 let status: Int32 = zlib.inflate(&stream, Z_NO_FLUSH)
                 return (status, pointer.count - Int(stream.avail_out))
-            })
+            }
             guard status == Z_OK || status == Z_STREAM_END, output.count + count <= maxBytes
             else {
                 return nil

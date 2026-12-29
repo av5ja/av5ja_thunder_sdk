@@ -100,8 +100,8 @@ internal final class ThunderTests: XCTestCase {
         line: UInt = #line
     ) {
         XCTAssertEqual(
-            T.Key.allCases.map({ String(describing: $0) }),
-            T.Id.allCases.map({ String(describing: $0) }),
+            T.Key.allCases.map { String(describing: $0) },
+            T.Id.allCases.map { String(describing: $0) },
             file: file,
             line: line
         )
@@ -189,19 +189,19 @@ internal final class ThunderTests: XCTestCase {
             XCTFail("Key and Id must have the same cases", file: file, line: line)
             return
         }
-        let offsets: [Int] = (0 ..< 10_000).map({ $0 % allKeys.count })
-        let keys: [T.Key.RawValue] = offsets.map({ allKeys[$0] })
-        let ids: [T.Id.RawValue] = offsets.map({ allIds[$0] })
+        let offsets: [Int] = (0 ..< 10_000).map { $0 % allKeys.count }
+        let keys: [T.Key.RawValue] = offsets.map { allKeys[$0] }
+        let ids: [T.Id.RawValue] = offsets.map { allIds[$0] }
         // 初回のテーブル生成は計測に含めない
         XCTAssertEqual(T.Key(rawValue: allKeys[0]).index, 0, file: file, line: line)
         XCTAssertEqual(T.Id(rawValue: allIds[0]).index, 0, file: file, line: line)
 
-        var keyTotal: Int = 0
-        var idTotal: Int = 0
-        measure({
-            keyTotal = keys.reduce(into: 0, { $0 += T.Key(rawValue: $1).index ?? .zero })
-            idTotal = ids.reduce(into: 0, { $0 += T.Id(rawValue: $1).index ?? .zero })
-        })
+        var keyTotal = 0
+        var idTotal = 0
+        measure {
+            keyTotal = keys.reduce(into: 0) { $0 += T.Key(rawValue: $1).index ?? .zero }
+            idTotal = ids.reduce(into: 0) { $0 += T.Id(rawValue: $1).index ?? .zero }
+        }
         let expected: Int = offsets.reduce(0, +)
         XCTAssertEqual(keyTotal, expected, file: file, line: line)
         XCTAssertEqual(idTotal, expected, file: file, line: line)

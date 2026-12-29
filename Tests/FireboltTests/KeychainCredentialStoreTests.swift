@@ -67,7 +67,7 @@ internal final class KeychainCredentialStoreTests: XCTestCase {
         try keychain.set(Data("not-json".utf8), forKey: KeychainCredentialStore.credentialKey)
         XCTAssertNil(try store.load())
 
-        let brokenJWTJSON: String = """
+        let brokenJWTJSON = """
         {"bullet_token":{"token":"t","expires_in":"2099-01-01T00:00:00Z"},"game_web_token":"broken","version":"1","user_agent":"ua"}
         """
         try keychain.set(Data(brokenJWTJSON.utf8), forKey: KeychainCredentialStore.credentialKey)

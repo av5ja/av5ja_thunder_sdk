@@ -20,7 +20,7 @@ extension CoopStage.Id: URLConvertible {
     public var path: String {
         "resources/prod/v3/stage_img/icon/high_resolution/"
     }
-    
+
     public var assetURL: URL? {
         guard let index: Int = index else {
             return nil

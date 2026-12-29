@@ -20,7 +20,7 @@ private enum CaseLookupRegistry {
         }
         // `allCases`の初期化中に別の型のテーブルが必要になってもデッドロックしないよう、ロックの外で生成する
         let table: CaseLookupTable<Value> = .init()
-        tables.withLock({ $0[key] = table })
+        tables.withLock { $0[key] = table }
         return table
     }
 }

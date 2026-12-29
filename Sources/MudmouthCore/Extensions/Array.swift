@@ -8,9 +8,9 @@
 
 import Foundation
 
-extension Array where Element == UInt8 {
+extension [UInt8] {
     var hexString: String {
-        map({ String(format: "%02X", $0) }).joined()
+        map { String(format: "%02X", $0) }.joined()
     }
 
     var data: Data {

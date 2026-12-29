@@ -15,8 +15,8 @@ internal final class StubURLProtocol: URLProtocol {
     private static let state: Locked<Handler?> = .init(nil)
 
     static var handler: Handler? {
-        get { state.withValue({ $0 }) }
-        set { state.withValue({ $0 = newValue }) }
+        get { state.withValue { $0 } }
+        set { state.withValue { $0 = newValue } }
     }
 
     override static func canInit(with request: URLRequest) -> Bool {
@@ -40,7 +40,7 @@ internal final class StubURLProtocol: URLProtocol {
             client?.urlProtocol(self, didReceive: response, cacheStoragePolicy: .notAllowed)
             client?.urlProtocol(self, didLoad: data)
             client?.urlProtocolDidFinishLoading(self)
-        case .some(.failure(let error)):
+        case let .some(.failure(error)):
             client?.urlProtocol(self, didFailWithError: error)
         case .none:
             break

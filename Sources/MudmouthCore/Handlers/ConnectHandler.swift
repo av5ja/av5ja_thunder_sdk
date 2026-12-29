@@ -46,7 +46,7 @@ internal final class ConnectHandler: ChannelInboundHandler {
     static func makeTLSConnector(context: NIOSSLContext) -> Connector {
         { eventLoop, authority in
             ClientBootstrap(group: eventLoop)
-                .channelInitializer({ channel in
+                .channelInitializer { channel in
                     channel.eventLoop.makeCompletedFuture(withResultOf: {
                         try channel.pipeline.syncOperations.addHandlers([
                             NIOSSLClientHandler(context: context, serverHostname: authority.host),
@@ -54,7 +54,7 @@ internal final class ConnectHandler: ChannelInboundHandler {
                             ByteToMessageHandler(HTTPResponseDecoder(leftOverBytesStrategy: .forwardBytes)),
                         ])
                     })
-                })
+                }
                 .connect(host: authority.host, port: authority.port)
         }
     }
@@ -62,12 +62,12 @@ internal final class ConnectHandler: ChannelInboundHandler {
     func channelRead(context: ChannelHandlerContext, data: NIOAny) {
         switch state {
         case .idle:
-            guard case .head(let head) = unwrapInboundIn(data)
+            guard case let .head(head) = unwrapInboundIn(data)
             else {
                 return
             }
             handleHead(context: context, head: head)
-        case .awaitingEnd(let authority):
+        case let .awaitingEnd(authority):
             guard case .end = unwrapInboundIn(data)
             else {
                 return
@@ -133,20 +133,20 @@ internal final class ConnectHandler: ChannelInboundHandler {
         let pipeline: ChannelPipeline = context.pipeline
         // Upgrade to TLS server.
         pipeline.context(handlerType: ByteToMessageHandler<HTTPRequestDecoder>.self)
-            .flatMap({ pipeline.removeHandler(context: $0) })
-            .whenSuccess({
+            .flatMap { pipeline.removeHandler(context: $0) }
+            .whenSuccess {
                 // デコーダに残っていたデータは`channelReadComplete`なしで届くので、ここで補う
                 if case .established = self.state {
                     context.fireChannelReadComplete()
                 }
-            })
+            }
         connector(context.eventLoop, authority)
             .hop(to: context.eventLoop)
-            .whenComplete({ result in
+            .whenComplete { result in
                 switch result {
-                case .success(let client):
+                case let .success(client):
                     self.establish(context: context, client: client)
-                case .failure(let failure):
+                case let .failure(failure):
                     Logger.error(failure.localizedDescription)
                     guard case .connecting = self.state
                     else {
@@ -154,7 +154,7 @@ internal final class ConnectHandler: ChannelInboundHandler {
                     }
                     self.reject(context: context, status: .badGateway)
                 }
-            })
+            }
     }
 
     private func establish(context: ChannelHandlerContext, client: Channel) {
@@ -170,19 +170,19 @@ internal final class ConnectHandler: ChannelInboundHandler {
         let pipeline: ChannelPipeline = context.pipeline
         let (localGlue, remoteGlue) = GlueHandler.matchedPair()
         pipeline.context(handlerType: HTTPResponseEncoder.self)
-            .flatMap({ pipeline.removeHandler(context: $0) })
-            .flatMap({ pipeline.addHandler(localGlue) })
-            .flatMap({ client.pipeline.addHandler(remoteGlue) })
-            .whenComplete({ result in
+            .flatMap { pipeline.removeHandler(context: $0) }
+            .flatMap { pipeline.addHandler(localGlue) }
+            .flatMap { client.pipeline.addHandler(remoteGlue) }
+            .whenComplete { result in
                 switch result {
                 case .success:
                     self.forwardPendingReads(context: context, client: client)
-                case .failure(let failure):
+                case let .failure(failure):
                     Logger.error(failure.localizedDescription)
                     client.close(promise: nil)
                     self.close(context: context)
                 }
-            })
+            }
     }
 
     private func forwardPendingReads(context: ChannelHandlerContext, client: Channel) {
@@ -198,7 +198,7 @@ internal final class ConnectHandler: ChannelInboundHandler {
         }
         let reads: [NIOAny] = pendingReads
         pendingReads.removeAll()
-        reads.forEach({ context.fireChannelRead($0) })
+        reads.forEach { context.fireChannelRead($0) }
         context.fireChannelReadComplete()
     }
 
@@ -207,7 +207,7 @@ internal final class ConnectHandler: ChannelInboundHandler {
         state = .closed
         pendingReads.removeAll()
         let promise: EventLoopPromise<Void> = context.eventLoop.makePromise()
-        promise.futureResult.whenComplete({ _ in context.close(promise: nil) })
+        promise.futureResult.whenComplete { _ in context.close(promise: nil) }
         writeResponse(
             context: context,
             status: status,

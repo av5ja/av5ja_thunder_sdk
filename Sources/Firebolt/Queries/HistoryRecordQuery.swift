@@ -15,6 +15,5 @@ internal final class HistoryRecordQuery: RequestType {
 
     init() {}
 
-    struct Response: Codable {
-    }
+    struct Response: Codable {}
 }

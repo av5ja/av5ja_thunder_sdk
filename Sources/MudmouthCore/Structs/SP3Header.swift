@@ -36,7 +36,7 @@ internal struct SP3Header: Codable {
         case isNoeCountry = "is_noe_country"
 
         private static let lookupByLowercasedRawValue: [String: SP3HeaderKey] = Dictionary(
-            uniqueKeysWithValues: allCases.map({ ($0.rawValue.lowercased(), $0) })
+            uniqueKeysWithValues: allCases.map { ($0.rawValue.lowercased(), $0) }
         )
 
         init?(caseInsensitiveRawValue: String) {
@@ -61,15 +61,15 @@ internal struct SP3Header: Codable {
     }
 }
 
-extension Array where Element == SP3Header {
+extension [SP3Header] {
     var bulletToken: String? {
         first(where: { $0.key == .bulletToken })?.value
     }
 
     var gameWebToken: String? {
         guard let cookie: String = first(where: { $0.key == .cookie })?.value,
-            let gameWebToken: String = cookie.capture(pattern: #"_gtoken=([\w\-_\.]+)"#, group: 1),
-            !gameWebToken.isEmpty
+              let gameWebToken: String = cookie.capture(pattern: #"_gtoken=([\w\-_\.]+)"#, group: 1),
+              !gameWebToken.isEmpty
         else {
             return nil
         }
@@ -83,19 +83,19 @@ extension Array where Element == SP3Header {
     var agent: String? {
         first(where: { $0.key == .agent })?.value
     }
-    
+
     var origin: String? {
         first(where: { $0.key == .origin })?.value
     }
-    
+
     var lang: String? {
         first(where: { $0.key == .lang })?.value
     }
-    
+
     var isNoeCountry: String? {
         first(where: { $0.key == .isNoeCountry })?.value
     }
-    
+
     var referer: String? {
         first(where: { $0.key == .referer })?.value
     }

@@ -14,36 +14,36 @@ internal struct AssetDownloader: Sendable {
         case unsafePath(URL)
         case unacceptableStatus(Int, URL)
         case unacceptableContent(URL)
-        
+
         var errorDescription: String? {
             switch self {
-            case .unsafePath(let url):
-                return "Unsafe asset path: \(url)"
+            case let .unsafePath(url):
+                "Unsafe asset path: \(url)"
             case let .unacceptableStatus(statusCode, url):
-                return "Unexpected HTTP status \(statusCode): \(url)"
-            case .unacceptableContent(let url):
-                return "Unexpected content: \(url)"
+                "Unexpected HTTP status \(statusCode): \(url)"
+            case let .unacceptableContent(url):
+                "Unexpected content: \(url)"
             }
         }
     }
-    
+
     struct Failure: Sendable {
         let url: URL
         let error: any Error
     }
-    
+
     /// 同時にダウンロードする最大数
     static let maxConcurrentDownloads: Int = 6
-    
+
     /// 保存先のルートフォルダ
     let directory: URL
     let session: URLSession
-    
+
     init(directory: URL, session: URLSession = Self.defaultSession) {
         self.directory = directory
         self.session = session
     }
-    
+
     private static let defaultSession: URLSession = {
         // 保存先は自前で管理するので、ディスクキャッシュを持たない設定を使う
         let configuration: URLSessionConfiguration = .ephemeral
@@ -52,12 +52,12 @@ internal struct AssetDownloader: Sendable {
         configuration.httpMaximumConnectionsPerHost = maxConcurrentDownloads
         return .init(configuration: configuration)
     }()
-    
+
     /// ステータスコードが200のレスポンスの中身を返す
     func data(from url: URL) async throws -> Data {
         try await response(from: url).data
     }
-    
+
     /// 未取得のアセットをダウンロードして保存する
     ///
     /// 一部が失敗しても残りのダウンロードは継続する
@@ -77,7 +77,7 @@ internal struct AssetDownloader: Sendable {
                 pending.append((url, destination))
             }
         }
-        
+
         var iterator = pending.makeIterator()
         try await withThrowingTaskGroup(of: Failure?.self, body: { group in
             func addNext() {
@@ -94,8 +94,8 @@ internal struct AssetDownloader: Sendable {
                     }
                 })
             }
-            
-            (0 ..< Self.maxConcurrentDownloads).forEach({ _ in addNext() })
+
+            (0 ..< Self.maxConcurrentDownloads).forEach { _ in addNext() }
             while let failure = try await group.next() {
                 if let failure {
                     failures.append(failure)
@@ -105,7 +105,7 @@ internal struct AssetDownloader: Sendable {
         })
         return failures
     }
-    
+
     /// 保存済みでなければデータを書き込む
     func store(_ data: Data, path: String) throws {
         let destination: URL = directory.appendingPathComponent(path, isDirectory: false)
@@ -113,7 +113,7 @@ internal struct AssetDownloader: Sendable {
             try write(data, to: destination)
         }
     }
-    
+
     private func download(_ url: URL, to destination: URL) async throws {
         let (data, mimeType) = try await response(from: url)
         // 存在しないアセットに対して200でHTMLを返すサーバーがあるため、保存すると再取得されなくなってしまう
@@ -123,7 +123,7 @@ internal struct AssetDownloader: Sendable {
         try Task.checkCancellation()
         try write(data, to: destination)
     }
-    
+
     private func response(from url: URL) async throws -> (data: Data, mimeType: String?) {
         let (data, response) = try await session.data(from: url)
         guard let response: HTTPURLResponse = response as? HTTPURLResponse else {
@@ -134,15 +134,18 @@ internal struct AssetDownloader: Sendable {
         }
         return (data, response.mimeType)
     }
-    
+
     /// 保存先フォルダ自体がバックアップの対象外なので、ファイルごとの設定は不要
     private func write(_ data: Data, to destination: URL) throws {
         try AtomicFileWriter().write(data, to: destination, options: .init(durability: .none))
     }
 
     private static func isHTMLBody(_ data: Data) -> Bool {
-        guard let prefix: String = .init(data: data.prefix(64), encoding: .utf8) else {
-            return false
+        // 先頭128バイト境界でマルチバイト文字が途切れても判定できるよう非failableなUTF-8デコードを使う
+        // swiftlint:disable:next optional_data_string_conversion
+        var prefix: String = .init(decoding: data.prefix(128), as: UTF8.self)
+        while prefix.hasPrefix("\u{FEFF}") {
+            prefix.removeFirst()
         }
         let normalized: String = prefix.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
         return normalized.hasPrefix("<!doctype html") || normalized.hasPrefix("<html")

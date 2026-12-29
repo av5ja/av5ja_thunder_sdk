@@ -6,5 +6,4 @@
 //  Copyright © 2021 Magi, Corporation. All rights reserved.
 //
 
-extension Firebolt {
-}
+extension Firebolt {}

@@ -32,10 +32,10 @@ internal final class ProxyHandler: ChannelDuplexHandler {
     func channelRead(context: ChannelHandlerContext, data: NIOAny) {
         let httpData = unwrapInboundIn(data)
         switch httpData {
-        case .head(let head):
+        case let .head(head):
             requests.append(head.uri == url.path ? .init(head: head) : nil)
             context.fireChannelRead(wrapInboundOut(.head(head)))
-        case .body(let body):
+        case let .body(body):
             context.fireChannelRead(wrapInboundOut(.body(.byteBuffer(body))))
         case .end:
             context.fireChannelRead(wrapInboundOut(.end(nil)))
@@ -45,9 +45,9 @@ internal final class ProxyHandler: ChannelDuplexHandler {
     func write(context: ChannelHandlerContext, data: NIOAny, promise: EventLoopPromise<Void>?) {
         let httpData = unwrapOutboundIn(data)
         switch httpData {
-        case .head(let head):
+        case let .head(head):
             context.write(wrapOutboundOut(.head(head)), promise: promise)
-        case .body(let body):
+        case let .body(body):
             if case let request?? = requests.first {
                 request.add(body)
             }

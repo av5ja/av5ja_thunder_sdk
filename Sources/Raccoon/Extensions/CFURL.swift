@@ -24,7 +24,7 @@ extension CFURL {
             .addingAttributes([UIFontDescriptor.AttributeName.matrix: CGAffineTransform(scaleX: 1.0, y: 1.0)])
     }
     #endif
-   
+
     /// The Core Text Font Descriptor reference.
     var descriptor: CTFontDescriptor? {
         guard let array: CFArray = CTFontManagerCreateFontDescriptorsFromURL(self),
@@ -37,7 +37,7 @@ extension CFURL {
     }
 }
 
-extension Array where Element == CFURL {
+extension [CFURL] {
     /// This is the type of a reference to immutable CFArrays.
     var descriptors: CFArray {
         compactMap(\.descriptor) as CFArray

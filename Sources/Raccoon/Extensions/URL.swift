@@ -22,8 +22,8 @@ extension URL {
         // 分割してからデコードすることで、`%2F`や`%2E%2E`によるすり抜けを防ぐ
         let segments: [String] = encodedPath.dropFirst()
             .split(separator: "/", omittingEmptySubsequences: false)
-            .compactMap({ String($0).removingPercentEncoding })
-            .filter({ $0.isSafePathSegment })
+            .compactMap { String($0).removingPercentEncoding }
+            .filter(\.isSafePathSegment)
         guard segments.count == encodedPath.filter({ $0 == "/" }).count,
               let fileName: String = segments.last?.assetFileName
         else {
@@ -31,12 +31,12 @@ extension URL {
         }
         return (segments.dropLast() + [fileName]).joined(separator: "/")
     }
-    
+
     /// アセットの保存先
     /// - Parameter directory: 保存先のルートフォルダ
     /// - Returns: 安全な保存先が決められない場合は`nil`
     func assetFileURL(in directory: URL) -> URL? {
-        assetPath.map({ directory.appendingPathComponent($0, isDirectory: false) })
+        assetPath.map { directory.appendingPathComponent($0, isDirectory: false) }
     }
 }
 
@@ -44,7 +44,7 @@ private extension String {
     var isSafePathSegment: Bool {
         !isEmpty && self != "." && self != ".." && !contains("/") && !contains("\0")
     }
-    
+
     /// ハッシュ値を取り除いたファイル名
     var assetFileName: String? {
         let components: [String] = components(separatedBy: ".")

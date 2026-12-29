@@ -32,7 +32,7 @@ internal struct ConnectAuthority: Equatable {
             else {
                 return nil
             }
-            host = authority[authority.index(after: authority.startIndex)..<end]
+            host = authority[authority.index(after: authority.startIndex) ..< end]
             port = rest.dropFirst()
         } else {
             let components: [Substring] = authority.split(separator: ":", omittingEmptySubsequences: false)
@@ -45,9 +45,9 @@ internal struct ConnectAuthority: Equatable {
         }
         // `Int`は符号付きの文字列も受け付けるので数字だけに制限する
         guard !host.isEmpty,
-            port.utf8.allSatisfy({ (UInt8(ascii: "0")...UInt8(ascii: "9")).contains($0) }),
-            let portNumber: Int = .init(port),
-            (1...65_535).contains(portNumber)
+              port.utf8.allSatisfy({ (UInt8(ascii: "0") ... UInt8(ascii: "9")).contains($0) }),
+              let portNumber: Int = .init(port),
+              (1 ... 65_535).contains(portNumber)
         else {
             return nil
         }

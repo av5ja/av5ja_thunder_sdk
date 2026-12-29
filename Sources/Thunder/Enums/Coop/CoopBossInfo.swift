@@ -27,17 +27,17 @@ public enum CoopBossInfo: Compositable {
         public var rawValue: RawValue {
             switch self {
             case .Random:
-                return "473fffb2442075078d8bb7125744905abdeae651b6a5b7453ae295582e45f7d1"
+                "473fffb2442075078d8bb7125744905abdeae651b6a5b7453ae295582e45f7d1"
             case .SakelienGiant:
-                return "75f39ca054c76c0c33cd71177780708e679d088c874a66101e9b76b001df8254"
+                "75f39ca054c76c0c33cd71177780708e679d088c874a66101e9b76b001df8254"
             case .SakeRope:
-                return "0ee5853c43ebbef00ee2faecbd6c74f8a2d5e5b62b2cfa96d3838894b71381cb"
+                "0ee5853c43ebbef00ee2faecbd6c74f8a2d5e5b62b2cfa96d3838894b71381cb"
             case .SakeJaw:
-                return "82905ebab16b4790142de406c78b1bf68a84056b366d9e19ae3360fb432fe0a9"
+                "82905ebab16b4790142de406c78b1bf68a84056b366d9e19ae3360fb432fe0a9"
             case .Triple:
-                return "a29cdb61df1464ef45ddedc7a042fd8f4fab0fd1c7c0c694df708d0b61e21222"
-            case .Undefined(let rawValue):
-                return rawValue
+                "a29cdb61df1464ef45ddedc7a042fd8f4fab0fd1c7c0c694df708d0b61e21222"
+            case let .Undefined(rawValue):
+                rawValue
             }
         }
 
@@ -64,17 +64,17 @@ public enum CoopBossInfo: Compositable {
         public var rawValue: RawValue {
             switch self {
             case .Random:
-                return 31
+                31
             case .SakelienGiant:
-                return 23
+                23
             case .SakeRope:
-                return 24
+                24
             case .SakeJaw:
-                return 25
+                25
             case .Triple:
-                return 30
-            case .Undefined(let rawValue):
-                return rawValue
+                30
+            case let .Undefined(rawValue):
+                rawValue
             }
         }
 

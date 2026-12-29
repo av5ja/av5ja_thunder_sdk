@@ -24,17 +24,17 @@ extension CoopBossInfo.Id: URLConvertible {
     public var assetURL: URL? {
         switch self {
         case .Random:
-            return CoopBossInfo.Key.Random.assetURL
+            CoopBossInfo.Key.Random.assetURL
         case .SakelienGiant:
-            return CoopBossInfo.Key.SakelienGiant.assetURL
+            CoopBossInfo.Key.SakelienGiant.assetURL
         case .SakeRope:
-            return CoopBossInfo.Key.SakeRope.assetURL
+            CoopBossInfo.Key.SakeRope.assetURL
         case .SakeJaw:
-            return CoopBossInfo.Key.SakeJaw.assetURL
+            CoopBossInfo.Key.SakeJaw.assetURL
         case .Triple:
-            return CoopBossInfo.Key.Triple.assetURL
+            CoopBossInfo.Key.Triple.assetURL
         case .Undefined:
-            return nil
+            nil
         }
     }
 }

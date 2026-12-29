@@ -14,11 +14,11 @@ import Thunder
 
 public final class CoopScheduleQuery: URLRequestConvertible {
     public typealias ResponseType = Response
-   
+
     public let dateEncodingStragety: JSONDecoder.DateDecodingStrategy = .atom
 
     init() {}
-    
+
     public struct Response: Codable {
         public let schedules: [Schedule]
     }
@@ -33,7 +33,7 @@ public final class CoopScheduleQuery: URLRequestConvertible {
         public let bossId: CoopBossInfo.Id?
         public let weaponList: [WeaponInfoMain.Id]
         public let rareWeapons: [WeaponInfoMain.Id]
-        
+
         public func encode(to encoder: any Encoder) throws {
             var container = encoder.container(keyedBy: CodingKeys.self)
             try container.encode(id, forKey: .id)
@@ -59,7 +59,7 @@ public final class CoopScheduleQuery: URLRequestConvertible {
             }
         }
     }
-    
+
     public func asURLRequest() throws -> URLRequest {
         let url: URL = .init(unsafeString: "https://av5ja-dev.lemonandchan.workers.dev/v3/schedules")
         var request: URLRequest = .init(url: url)

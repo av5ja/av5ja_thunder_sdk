@@ -20,11 +20,11 @@ extension Sequence {
                     return
                 }
                 group.addTask(operation: {
-                    (offset, try await transform(element))
+                    try await (offset, transform(element))
                 })
             }
 
-            for _ in 0..<Swift.max(1, maxConcurrentTasks) {
+            for _ in 0 ..< Swift.max(1, maxConcurrentTasks) {
                 addNextTask()
             }
             while let result = try await group.next() {

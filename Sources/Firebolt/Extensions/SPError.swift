@@ -13,7 +13,7 @@ import Mudmouth
 public extension SPError {
     /// `StatusCode`の場合はHTTPステータスコード、それ以外は`nil`
     var httpStatusCode: Int? {
-        guard case .StatusCode(_, let statusCode) = self else {
+        guard case let .StatusCode(_, statusCode) = self else {
             return nil
         }
         return statusCode
@@ -26,21 +26,21 @@ public extension SPError {
     func matches(_ other: SPError) -> Bool {
         switch (self, other) {
         case let (.Token(lhs), .Token(rhs)):
-            return lhs == rhs
+            lhs == rhs
         case let (.StatusCode(_, lhs), .StatusCode(_, rhs)):
-            return lhs == rhs
+            lhs == rhs
         case let (.UnsupportedHash(lhs), .UnsupportedHash(rhs)):
-            return lhs == rhs
+            lhs == rhs
         case let (.UnsupportedId(lhs), .UnsupportedId(rhs)):
-            return lhs == rhs
+            lhs == rhs
         case let (.DecodingFailed(lhs), .DecodingFailed(rhs)):
-            return lhs.signature == rhs.signature
+            lhs.signature == rhs.signature
         case (.StatusCode, _), (_, .StatusCode):
             // ステータスコードの`title`は他のケースと重複しうるので、`title`では比較しない
-            return false
+            false
         default:
             // 残りは関連値を持たず、`title`がケースごとに異なる
-            return title == other.title
+            title == other.title
         }
     }
 }
@@ -53,7 +53,7 @@ extension SPError {
         if isCancellation(error) {
             return CancellationError()
         }
-        if let response: HTTPURLResponse = response, !(200..<300).contains(response.statusCode) {
+        if let response: HTTPURLResponse = response, !(200 ..< 300).contains(response.statusCode) {
             return response.statusCode == 401 ? SPError.Unauthorized : SPError.StatusCode(response.url, response.statusCode)
         }
         switch error {
@@ -73,53 +73,53 @@ extension SPError {
     private static func map(_ error: AFError) -> any Error {
         switch error {
         case .parameterEncodingFailed, .parameterEncoderFailed:
-            return SPError.EncodingFailed
+            SPError.EncodingFailed
         case .responseValidationFailed:
-            return SPError.ResponseValidationFailed
-        case .sessionTaskFailed(let error), .createURLRequestFailed(let error), .requestAdaptationFailed(let error), .requestRetryFailed(let error, _):
-            return map(error, response: nil)
-        case .responseSerializationFailed(.decodingFailed(let error)):
-            return map(error, response: nil)
+            SPError.ResponseValidationFailed
+        case let .sessionTaskFailed(error), let .createURLRequestFailed(error), let .requestAdaptationFailed(error), let .requestRetryFailed(error, _):
+            map(error, response: nil)
+        case let .responseSerializationFailed(.decodingFailed(error)):
+            map(error, response: nil)
         case .responseSerializationFailed:
-            return SPError.ResponseSerializationFailed
+            SPError.ResponseSerializationFailed
         default:
-            return SPError.SessionTaskFailed
+            SPError.SessionTaskFailed
         }
     }
 
     private static func isCancellation(_ error: any Error) -> Bool {
         switch error {
         case is CancellationError:
-            return true
+            true
         case let error as URLError:
-            return error.code == .cancelled
+            error.code == .cancelled
         case let error as AFError:
-            return error.isExplicitlyCancelledError || error.underlyingError.map(isCancellation) ?? false
+            error.isExplicitlyCancelledError || error.underlyingError.map(isCancellation) ?? false
         default:
-            return false
+            false
         }
     }
 }
 
-fileprivate extension DecodingError {
+private extension DecodingError {
     /// エラーの種類と発生箇所
     var signature: [String] {
         switch self {
         case let .typeMismatch(type, context):
-            return ["typeMismatch", String(reflecting: type)] + context.path
+            ["typeMismatch", String(reflecting: type)] + context.path
         case let .valueNotFound(type, context):
-            return ["valueNotFound", String(reflecting: type)] + context.path
+            ["valueNotFound", String(reflecting: type)] + context.path
         case let .keyNotFound(key, context):
-            return ["keyNotFound", key.stringValue] + context.path
-        case .dataCorrupted(let context):
-            return ["dataCorrupted"] + context.path
+            ["keyNotFound", key.stringValue] + context.path
+        case let .dataCorrupted(context):
+            ["dataCorrupted"] + context.path
         @unknown default:
-            return ["unknown", String(describing: self)]
+            ["unknown", String(describing: self)]
         }
     }
 }
 
-fileprivate extension DecodingError.Context {
+private extension DecodingError.Context {
     var path: [String] {
         codingPath.map(\.stringValue)
     }

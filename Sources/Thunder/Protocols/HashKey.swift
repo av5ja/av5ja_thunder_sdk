@@ -15,9 +15,9 @@ public protocol HashKey: UndefinedRawRepresentable {
     var hash: String { get }
 }
 
-extension HashKey {
-    public var hash: String {
+public extension HashKey {
+    var hash: String {
         // swiftlint:disable:next force_unwrapping
-        SHA256.hash(data: String(describing: self).data(using: .utf8)!).map({ String(format: "%02x", $0) }).joined()
+        SHA256.hash(data: String(describing: self).data(using: .utf8)!).map { String(format: "%02x", $0) }.joined()
     }
 }

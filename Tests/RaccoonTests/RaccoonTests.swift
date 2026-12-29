@@ -11,7 +11,7 @@ internal final class RaccoonTests: XCTestCase {
     override func setUp() {
         super.setUp()
         directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
-        StubURLProtocol.state.withLock({ $0 = .init() })
+        StubURLProtocol.state.withLock { $0 = .init() }
     }
 
     override func tearDown() {
@@ -99,7 +99,7 @@ internal final class RaccoonTests: XCTestCase {
     // MARK: - Download
 
     private func stub(_ url: URL, _ stub: StubURLProtocol.Stub = .init()) {
-        StubURLProtocol.state.withLock({ $0.stubs[url] = stub })
+        StubURLProtocol.state.withLock { $0.stubs[url] = stub }
     }
 
     private func makeDownloader() -> AssetDownloader {
@@ -143,8 +143,8 @@ internal final class RaccoonTests: XCTestCase {
     }
 
     func testDownloadLimitsConcurrency() async throws {
-        let urls: [URL] = try (0 ..< 40).map({ try makeURL("/images/\($0).png") })
-        urls.forEach({ stub($0) })
+        let urls: [URL] = try (0 ..< 40).map { try makeURL("/images/\($0).png") }
+        urls.forEach { stub($0) }
         let failures: [AssetDownloader.Failure] = try await makeDownloader().store(urls)
         XCTAssertTrue(failures.isEmpty)
         XCTAssertEqual(StubURLProtocol.state.withLock(\.requestedURLs.count), urls.count)
@@ -152,8 +152,8 @@ internal final class RaccoonTests: XCTestCase {
     }
 
     func testDownloadThrowsWhenCancelled() async throws {
-        let urls: [URL] = try (0 ..< 40).map({ try makeURL("/images/\($0).png") })
-        urls.forEach({ stub($0) })
+        let urls: [URL] = try (0 ..< 40).map { try makeURL("/images/\($0).png") }
+        urls.forEach { stub($0) }
         let downloader: AssetDownloader = makeDownloader()
         let task: Task<[AssetDownloader.Failure], any Error> = .init(operation: { try await downloader.store(urls) })
         task.cancel()
@@ -169,28 +169,28 @@ internal final class RaccoonTests: XCTestCase {
 
     /// 完了するまで再開せず、完了後に再び呼ばれてもクラッシュしないこと
     func testFontRegistrationResumesOnce() async {
-        let succeeded: Bool = await withCheckedContinuation({ continuation in
+        let succeeded: Bool = await withCheckedContinuation { continuation in
             let completion: FontRegistrationCompletion = .init(continuation: continuation)
             completion.handle(errorCount: 0, done: false)
             completion.handle(errorCount: 0, done: true)
             completion.handle(errorCount: 1, done: true)
-        })
+        }
         XCTAssertTrue(succeeded)
 
-        let failed: Bool = await withCheckedContinuation({ continuation in
+        let failed: Bool = await withCheckedContinuation { continuation in
             let completion: FontRegistrationCompletion = .init(continuation: continuation)
             completion.handle(errorCount: 1, done: false)
             completion.handle(errorCount: 0, done: true)
-        })
+        }
         XCTAssertFalse(failed)
     }
 
     /// 完了前に解放されても`false`で一度だけ再開されること
     func testFontRegistrationResumesFalseOnDeinit() async {
-        let dropped: Bool = await withCheckedContinuation({ continuation in
+        let dropped: Bool = await withCheckedContinuation { continuation in
             let completion: FontRegistrationCompletion = .init(continuation: continuation)
             completion.handle(errorCount: 0, done: false)
-        })
+        }
         XCTAssertFalse(dropped)
     }
 
@@ -198,7 +198,7 @@ internal final class RaccoonTests: XCTestCase {
 
     /// UTF-16の長さが文字数と異なっていても、末尾まで検索できること
     func testCaptureHandlesNonBMPCharacters() {
-        let value: String = "🦑🦑🦑🦑 static/media/logo.png"
+        let value = "🦑🦑🦑🦑 static/media/logo.png"
         XCTAssertEqual(value.capture(pattern: #"static/media/[\w\-\/.]*"#), ["static/media/logo.png"])
         XCTAssertEqual(value.capture(pattern: #"media/([a-z]+)\.png"#, group: 1), "logo")
         XCTAssertEqual("👨‍👩‍👧‍👦a🦑b".capture(pattern: "a(.+)b", group: 1), "🦑")
@@ -228,7 +228,7 @@ internal final class RaccoonTests: XCTestCase {
     /// 同じパターンを複数のスレッドから同時に使っても、結果が変わらないこと
     func testCaptureIsThreadSafe() {
         DispatchQueue.concurrentPerform(iterations: 256, execute: { iteration in
-            let pattern: String = "key\(iteration % 8)=([0-9]+)"
+            let pattern = "key\(iteration % 8)=([0-9]+)"
             XCTAssertEqual("🦑key\(iteration % 8)=\(iteration)".capture(pattern: pattern, group: 1), "\(iteration)")
         })
     }
@@ -237,15 +237,15 @@ internal final class RaccoonTests: XCTestCase {
 
     /// 長い文字列からの一括抽出と、短い文字列への繰り返しの抽出を計測する
     func testCapturePerformance() {
-        let names: [String] = (0 ..< 1_000).map({ "image-\($0)" })
-        let paths: [String] = names.map({ "static/media/\($0).png" })
-        let script: String = paths.map({ "🦑\"\($0)\"" }).joined(separator: ",")
+        let names: [String] = (0 ..< 1_000).map { "image-\($0)" }
+        let paths: [String] = names.map { "static/media/\($0).png" }
+        let script: String = paths.map { "🦑\"\($0)\"" }.joined(separator: ",")
         var extractedPaths: [String] = []
         var extractedNames: [String] = []
-        measure({
+        measure {
             extractedPaths = script.capture(pattern: #"static/media/[\w\-\/.]*"#)
-            extractedNames = paths.compactMap({ $0.capture(pattern: #"(image-[0-9]+)\.png"#, group: 1) })
-        })
+            extractedNames = paths.compactMap { $0.capture(pattern: #"(image-[0-9]+)\.png"#, group: 1) }
+        }
         XCTAssertEqual(extractedPaths, paths)
         XCTAssertEqual(extractedNames, names)
     }

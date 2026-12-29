@@ -57,7 +57,7 @@ public extension Certificate.PrivateKey {
     }
 
     init(pemRepresentation: String) throws {
-        self.init(try P256.Signing.PrivateKey(pemRepresentation: pemRepresentation))
+        try self.init(P256.Signing.PrivateKey(pemRepresentation: pemRepresentation))
     }
 }
 

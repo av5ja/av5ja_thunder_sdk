@@ -30,7 +30,7 @@ public struct Configuration: Codable {
             let certificate: Data = try container.decode(Data.self, forKey: .certificate)
             let privateKey: Data = try container.decode(Data.self, forKey: .privateKey)
             self.certificate = try .init(derEncoded: certificate.bytes)
-            self.privateKey = .init(try P256.Signing.PrivateKey(derRepresentation: privateKey))
+            self.privateKey = try .init(P256.Signing.PrivateKey(derRepresentation: privateKey))
         } catch {
             Logger.error(error.localizedDescription)
             throw error
@@ -119,7 +119,7 @@ public struct Configuration: Codable {
     /// 証明書のSHA-256フィンガープリント
     var fingerprint: String {
         SHA256.hash(data: certificate.derRepresentation)
-            .map({ String(format: "%02X", $0) })
+            .map { String(format: "%02X", $0) }
             .joined(separator: ":")
     }
 
@@ -132,9 +132,9 @@ public struct Configuration: Codable {
         try .init(
             configuration: .makeServerConfiguration(
                 certificateChain: [
-                    .certificate(try .init(bytes: certificate.derBytes, format: .der))
+                    .certificate(.init(bytes: certificate.derBytes, format: .der)),
                 ],
-                privateKey: .privateKey(try .init(bytes: privateKey.derBytes, format: .der))
+                privateKey: .privateKey(.init(bytes: privateKey.derBytes, format: .der))
             )
         )
     }
@@ -163,7 +163,7 @@ public struct Configuration: Codable {
             // swiftlint:disable:next force_unwrapping
             SubjectAlternativeNames([.dnsName(url.host!)])
         }
-        let configuration: Configuration = .init(
+        return .init(
             // swiftlint:disable:next force_try
             certificate: try! .init(
                 version: .v3,
@@ -179,7 +179,6 @@ public struct Configuration: Codable {
             ),
             privateKey: caPrivateKey
         )
-        return configuration
     }
 }
 

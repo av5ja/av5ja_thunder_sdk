@@ -13,6 +13,9 @@ import Thunder
 
 extension ToastCenter {
     func showError(_ error: any Error) {
+        if error is CancellationError {
+            return
+        }
         show("\(LocalizedType.ErrorError.description): \(error.localizedDescription)", style: .error)
     }
 }

@@ -14,7 +14,7 @@ extension SecureKeychain {
     ///
     /// 従来の`KeychainAccess.Keychain()`と同じサービス名・アクセシビリティを維持し、
     /// 既存の保存済み認証情報をそのまま読み書きできるようにする
-    internal static var firebolt: SecureKeychain {
+    static var firebolt: SecureKeychain {
         .init(
             service: Bundle.main.bundleIdentifier ?? "Firebolt",
             accessibility: .afterFirstUnlock

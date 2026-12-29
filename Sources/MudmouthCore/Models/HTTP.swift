@@ -26,8 +26,8 @@ internal enum HTTP {
         private var decodedBody: SP3Headers?
 
         init(head: HTTPRequestHead, maxBodyBytes: Int = HTTP.maxBodyBytes) {
-            self.path = head.uri
-            self.headers = head.dictionaryObject
+            path = head.uri
+            headers = head.dictionaryObject
             self.maxBodyBytes = maxBodyBytes
         }
 
@@ -68,23 +68,23 @@ internal enum HTTP {
 
         private func decode() -> SP3Headers {
             guard let data: Data = buffer?.inflated(maxBytes: maxBodyBytes),
-                let objects: [String: Any] = try? JSONSerialization.jsonObject(with: data) as? [String: Any]
+                  let objects: [String: Any] = try? JSONSerialization.jsonObject(with: data) as? [String: Any]
             else {
                 return []
             }
-            return objects.compactMap({ object in
+            return objects.compactMap { object in
                 guard let value: String = object.value as? String
                 else {
                     return nil
                 }
                 return .init(key: object.key, value: value)
-            })
+            }
         }
     }
 }
 
 extension HTTPRequestHead {
     var dictionaryObject: SP3Headers {
-        headers.compactMap({ .init(key: $0.name, value: $0.value) })
+        headers.compactMap { .init(key: $0.name, value: $0.value) }
     }
 }

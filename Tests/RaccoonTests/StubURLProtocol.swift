@@ -36,21 +36,21 @@ internal final class StubURLProtocol: URLProtocol, @unchecked Sendable {
         guard let url: URL = request.url else {
             return
         }
-        let stub: Stub? = Self.state.withLock({ state in
+        let stub: Stub? = Self.state.withLock { state in
             state.requestedURLs.append(url)
             state.active += 1
             state.maxActive = max(state.maxActive, state.active)
             return state.stubs[url]
-        })
+        }
         // リクエストが重なるように、少し遅らせて応答する
-        DispatchQueue.global().asyncAfter(deadline: .now() + 0.02, execute: { [self] in
-            Self.state.withLock({ $0.active -= 1 })
+        DispatchQueue.global().asyncAfter(deadline: .now() + 0.02) { [self] in
+            Self.state.withLock { $0.active -= 1 }
             guard let stub,
                   let response: HTTPURLResponse = .init(
-                    url: url,
-                    statusCode: stub.statusCode,
-                    httpVersion: "HTTP/1.1",
-                    headerFields: ["Content-Type": stub.mimeType]
+                      url: url,
+                      statusCode: stub.statusCode,
+                      httpVersion: "HTTP/1.1",
+                      headerFields: ["Content-Type": stub.mimeType]
                   )
             else {
                 client?.urlProtocol(self, didFailWithError: URLError(.notConnectedToInternet))
@@ -59,7 +59,7 @@ internal final class StubURLProtocol: URLProtocol, @unchecked Sendable {
             client?.urlProtocol(self, didReceive: response, cacheStoragePolicy: .notAllowed)
             client?.urlProtocol(self, didLoad: stub.body)
             client?.urlProtocolDidFinishLoading(self)
-        })
+        }
     }
 
     override func stopLoading() {}

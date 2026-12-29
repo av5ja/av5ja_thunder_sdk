@@ -40,7 +40,7 @@ internal final class Locked<Value>: @unchecked Sendable {
     }
 
     func withValue<T>(_ body: (inout Value) -> T) -> T {
-        lock.withLock({ body(&value) })
+        lock.withLock { body(&value) }
     }
 }
 
@@ -48,17 +48,17 @@ internal final class MemoryStore: CredentialStore {
     private let state: Locked<(credential: UserInfo?, failure: (any Error)?)>
 
     var credential: UserInfo? {
-        get { state.withValue({ $0.credential }) }
-        set { state.withValue({ $0.credential = newValue }) }
+        get { state.withValue { $0.credential } }
+        set { state.withValue { $0.credential = newValue } }
     }
 
     var failure: (any Error)? {
-        get { state.withValue({ $0.failure }) }
-        set { state.withValue({ $0.failure = newValue }) }
+        get { state.withValue { $0.failure } }
+        set { state.withValue { $0.failure = newValue } }
     }
 
     init(_ credential: UserInfo?) {
-        self.state = .init((credential, nil))
+        state = .init((credential, nil))
     }
 
     func load() throws -> UserInfo? {
@@ -80,8 +80,8 @@ internal final class MemoryStore: CredentialStore {
 extension XCTestCase {
     static func token(sub: Int = 1, expiresIn: TimeInterval = 3_600) throws -> String {
         let now: Int = .init(Date().timeIntervalSince1970)
-        let header: String = #"{"alg":"RS256"}"#
-        let payload: String = """
+        let header = #"{"alg":"RS256"}"#
+        let payload = """
         {"aud":"???~~~","sub":\(sub),"exp":\(now + Int(expiresIn)),"iat":\(now),"typ":"id_token","links":{"networkServiceAccount":{"id":"nsa-id"}}}
         """
         return [header.base64EncodedString, payload.base64EncodedString, "signature"].joined(separator: ".")
@@ -119,7 +119,7 @@ extension XCTestCase {
     }
 
     static func firebolt() throws -> Firebolt {
-        firebolt(store: MemoryStore(try credential("token")))
+        try firebolt(store: MemoryStore(credential("token")))
     }
 
     func assertFetch(status: Int, _ verify: @escaping (any Error) -> Void) async throws {
@@ -128,7 +128,7 @@ extension XCTestCase {
     }
 
     func assertFetchFails(store: (any CredentialStore)? = nil, _ verify: @escaping (any Error) -> Void) async throws {
-        let firebolt: Firebolt = try store.map({ Self.firebolt(store: $0) }) ?? Self.firebolt()
+        let firebolt: Firebolt = try store.map { Self.firebolt(store: $0) } ?? Self.firebolt()
         do {
             _ = try await firebolt.fetch(CoopHistoryQuery())
             XCTFail("must throw")

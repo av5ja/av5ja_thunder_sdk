@@ -1,76 +1,260 @@
-# Created by tkgstrator
-# Secrets for the private qtmleap/QuantumLeap dependency, one of:
-#   QTMLEAP_APP_CLIENT_ID + QTMLEAP_APP_PRIVATE_KEY  GitHub App with contents:read on it
-#   QUANTUMLEAP_READ_TOKEN                           fine-grained PAT with contents:read on it
+# ThunderSDK Swift Package CI
+# Secrets for the private qtmleap/QuantumLeap dependency (one of):
+#   QTMLEAP_APP_CLIENT_ID + QTMLEAP_APP_PRIVATE_KEY  GitHub App (contents:read on qtmleap/QuantumLeap)
+#   QUANTUMLEAP_READ_TOKEN                           fallback fine-grained PAT (contents:read)
 name: Integration
 
 on:
   pull_request:
-    branches:
-      - master
-      - develop
   push:
     branches:
       - master
+      - main
       - develop
+  workflow_dispatch:
+
+concurrency:
+  # Pushes are keyed by SHA so a docs-only push cannot cancel the still-running tests of the code push before it.
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.head_ref || github.sha }}
+  cancel-in-progress: true
 
 permissions:
   contents: read
 
-concurrency:
-  group: integration-${{ github.ref }}
-  cancel-in-progress: true
-
 jobs:
-  lint:
-    name: SwiftLint
-    runs-on: macos-15
-    timeout-minutes: 15
+  commitlint:
+    name: Commit Lint
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    if: github.event_name != 'workflow_dispatch'
     steps:
-      - uses: actions/checkout@v7
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: latest
+
+      # Gate 5/5 — commit message lint (installed isolated in $RUNNER_TEMP/commitlint).
+      - name: Install commitlint (isolated)
+        run: |
+          set -euo pipefail
+          CL_DIR="$RUNNER_TEMP/commitlint"
+          mkdir -p "$CL_DIR"
+          bun add --cwd "$CL_DIR" @commitlint/cli @commitlint/config-conventional conventional-changelog-conventionalcommits
+          echo "NODE_PATH=$CL_DIR/node_modules" >> "$GITHUB_ENV"
+          CONFIG=""
+          for f in .commitlintrc.yaml .commitlintrc.yml .commitlintrc.json .commitlintrc commitlint.config.mjs commitlint.config.cjs commitlint.config.js commitlint.config.mts commitlint.config.ts; do
+            if [ -f "$f" ]; then CONFIG="$f"; break; fi
+          done
+          if [ -n "$CONFIG" ]; then
+            echo "Using repository commitlint config: $CONFIG"
+            cp "$CONFIG" "$CL_DIR/$CONFIG"
+            echo "COMMITLINT_CONFIG=$CL_DIR/$CONFIG" >> "$GITHUB_ENV"
+          else
+            echo "No repository commitlint config; using qtmleap canonical rules."
+            cat > "$CL_DIR/commitlint.config.mjs" <<'EOF'
+          export default {
+            extends: ['@commitlint/config-conventional'],
+            rules: {
+              'header-max-length': [2, 'always', 128],
+              'type-enum': [
+                2,
+                'always',
+                ['build', 'ui', 'ci', 'docs', 'feat', 'fix', 'perf', 'refactor', 'revert', 'format', 'test', 'chore'],
+              ],
+            },
+          };
+          EOF
+            echo "COMMITLINT_CONFIG=$CL_DIR/commitlint.config.mjs" >> "$GITHUB_ENV"
+          fi
+
+      - name: Validate PR commits
+        if: github.event_name == 'pull_request'
+        run: |
+          bun "$RUNNER_TEMP/commitlint/node_modules/.bin/commitlint" \
+            --config "$COMMITLINT_CONFIG" \
+            --cwd "$GITHUB_WORKSPACE" \
+            --from "${{ github.event.pull_request.base.sha }}" \
+            --to "${{ github.event.pull_request.head.sha }}" \
+            --verbose
+
+      - name: Validate last commit
+        if: github.event_name != 'pull_request'
+        run: |
+          bun "$RUNNER_TEMP/commitlint/node_modules/.bin/commitlint" \
+            --config "$COMMITLINT_CONFIG" \
+            --cwd "$GITHUB_WORKSPACE" \
+            --last \
+            --verbose
+
+  policy:
+    name: Workflow & Policy
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
         with:
           persist-credentials: false
 
-      - name: SwiftLint
+      - name: Lint workflows (actionlint)
         run: |
-          command -v swiftlint >/dev/null 2>&1 || brew install swiftlint
-          swiftlint lint --reporter github-actions-logging
+          docker run --rm \
+            --volume "$PWD:/work:ro" \
+            --workdir /work \
+            rhysd/actionlint:1.7.12@sha256:b1934ee5f1c509618f2508e6eb47ee0d3520686341fec936f3b79331f9315667 \
+            -verbose
+
+      - name: Validate plists & entitlements
+        run: |
+          python3 - <<'PY'
+          import pathlib, plistlib, sys
+
+          failed = False
+          root = pathlib.Path(".")
+          for p in sorted(root.rglob("*")):
+              if ".git" in p.parts or not p.is_file():
+                  continue
+              if p.name == "Info.plist" or p.suffix in {".xcprivacy", ".entitlements"}:
+                  try:
+                      with p.open("rb") as f:
+                          plistlib.load(f)
+                  except Exception as exc:
+                      print(f"::error file={p}::Invalid plist: {exc}")
+                      failed = True
+          sys.exit(1 if failed else 0)
+          PY
+
+      # Gate 3/5 — max file length (400 lines) on tracked Swift files.
+      - name: Check max file length (400 lines)
+        env:
+          MAX_LINES: "400"
+          EXCLUDE_REGEX: '(^|/)(generated|Generated|vendor|Vendor|\.build|build|DerivedData|SourcePackages|Pods|Carthage)/|\.generated\.swift$|\.pb\.swift$|^Sources/Thunder/Enums/(BadgeInfo|GearInfoClothes|GearInfoHead|GearInfoShoes|LocalizedType|NamePlateBgInfo|WeaponInfoMain)\.swift$'
+        run: |
+          set -euo pipefail
+          FAILED=0
+          while IFS= read -r -d '' file; do
+            if [[ "$file" =~ $EXCLUDE_REGEX ]]; then continue; fi
+            [ -f "$file" ] || continue
+            lines=$(wc -l < "$file" | tr -d '[:space:]')
+            if [ "$lines" -gt "$MAX_LINES" ]; then
+              echo "::error file=${file}::File has ${lines} lines (limit: ${MAX_LINES}); split into smaller modules."
+              FAILED=1
+            fi
+          done < <(git ls-files -z -- '*.swift')
+          exit "$FAILED"
+
+  # Docs-only skip (Ubuntu): a documentation-only change never boots a macOS VM.
+  change-scope:
+    name: Change Scope
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      code_changed: ${{ steps.scope.outputs.code_changed }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Classify changed files
+        id: scope
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+          DOCS_REGEX: '^(docs/|\.github/(ISSUE_TEMPLATE|PULL_REQUEST_TEMPLATE)/|LICENSE[^/]*$)|\.(md|markdown)$'
+          CODE_REGEX: '\.swift$|(^|/)(Sources|Tests|Resources|ThunderSDKDemo)/'
+        run: |
+          set -euo pipefail
+          decide() {
+            echo "code_changed=$1" >> "$GITHUB_OUTPUT"
+            echo "code_changed=$1 ($2)" | tee -a "$GITHUB_STEP_SUMMARY"
+            exit 0
+          }
+          case "$GITHUB_EVENT_NAME" in
+            pull_request) RANGE="$BASE_SHA...$HEAD_SHA" ;;
+            push) RANGE="$BASE_SHA..$HEAD_SHA" ;;
+            *) decide true "$GITHUB_EVENT_NAME runs every gate" ;;
+          esac
+          LIST="$RUNNER_TEMP/changed-files"
+          git diff --name-only --no-renames -z "$RANGE" -- > "$LIST" || decide true "cannot diff $RANGE"
+          [ -s "$LIST" ] || decide true "empty diff"
+          while IFS= read -r -d '' file; do
+            if [[ "$file" =~ $CODE_REGEX ]] || ! [[ "$file" =~ $DOCS_REGEX ]]; then
+              decide true "$file"
+            fi
+          done < "$LIST"
+          decide false "documentation files only"
 
   build-and-test:
-    name: Build and Test
+    name: Build & Test
+    needs: change-scope
     runs-on: macos-15
     timeout-minutes: 45
-    # Fork PRs get no secrets, so they can't resolve the private dependency.
-    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+    # Fork PRs get no secrets, so they cannot resolve the private qtmleap/QuantumLeap dependency.
+    if: ${{ !cancelled() && (needs.change-scope.result != 'success' || needs.change-scope.outputs.code_changed == 'true') && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) }}
     env:
       HAS_QL_APP: ${{ secrets.QTMLEAP_APP_CLIENT_ID != '' && secrets.QTMLEAP_APP_PRIVATE_KEY != '' }}
     steps:
-      - uses: actions/checkout@v7
+      - name: Checkout
+        uses: actions/checkout@v7
         with:
           persist-credentials: false
+
+      # Fail fast on formatting (Gate 2/5) and lint (Gate 1/5 & 3/5) before compiling or booting a simulator.
+      - name: SwiftFormat lint
+        env:
+          HOMEBREW_NO_AUTO_UPDATE: "1"
+          HOMEBREW_NO_INSTALL_CLEANUP: "1"
+        run: |
+          set -euo pipefail
+          command -v swiftformat >/dev/null 2>&1 || brew install swiftformat
+          swiftformat --lint .
+
+      - name: SwiftLint
+        env:
+          HOMEBREW_NO_AUTO_UPDATE: "1"
+          HOMEBREW_NO_INSTALL_CLEANUP: "1"
+        run: |
+          set -euo pipefail
+          command -v swiftlint >/dev/null 2>&1 || brew install swiftlint
+          swiftlint lint --strict --reporter github-actions-logging
 
       - name: Select latest Xcode
         run: |
           set -euo pipefail
           shopt -s nullglob nocasematch
-          candidates=()
+          CANDIDATES=()
           for app in /Applications/Xcode_27*.app; do
-            [[ "$app" == *beta* ]] || candidates+=("$app")
+            [[ "$app" == *beta* ]] && continue
+            CANDIDATES+=("$app")
           done
-          if [ "${#candidates[@]}" -eq 0 ]; then
+          if [ "${#CANDIDATES[@]}" -eq 0 ]; then
             for app in /Applications/Xcode_*.app; do
-              [[ "$app" == *beta* ]] || candidates+=("$app")
+              [[ "$app" == *beta* ]] && continue
+              CANDIDATES+=("$app")
             done
           fi
-          if [ "${#candidates[@]}" -eq 0 ]; then
-            echo "::error::No Xcode installation found under /Applications"
+          if [ "${#CANDIDATES[@]}" -eq 0 ] && [ -d /Applications/Xcode.app ]; then
+            CANDIDATES=(/Applications/Xcode.app)
+          fi
+          if [ "${#CANDIDATES[@]}" -eq 0 ]; then
+            echo "::error::No Xcode installation found under /Applications."
             exit 1
           fi
-          xcode="$(printf '%s\n' "${candidates[@]}" | sort -V | tail -n 1)"
-          sudo xcode-select -s "$xcode/Contents/Developer"
+          XCODE_APP=$(printf '%s\n' "${CANDIDATES[@]}" | sort -V | tail -n 1)
+          echo "Selected Xcode: $XCODE_APP"
+          sudo xcode-select -s "$XCODE_APP/Contents/Developer"
           xcodebuild -version
+          swift --version
 
-      - name: Mint short-lived QuantumLeap token
+      - name: Mint short-lived QuantumLeap token (GitHub App)
         id: quantumleap-token
         if: env.HAS_QL_APP == 'true'
         uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
@@ -81,69 +265,119 @@ jobs:
           repositories: QuantumLeap
           permission-contents: read
 
-      - name: Configure QuantumLeap access
+      # Job-scoped git config via GIT_CONFIG_COUNT — never `git config --global`.
+      - name: Configure QuantumLeap SPM access (scoped)
         env:
           SPM_TOKEN: ${{ steps.quantumleap-token.outputs.token || secrets.QUANTUMLEAP_READ_TOKEN }}
         run: |
+          set -euo pipefail
           if [ -z "$SPM_TOKEN" ]; then
-            echo "::error::No credentials for qtmleap/QuantumLeap are configured"
+            echo "::error::No credentials for qtmleap/QuantumLeap are configured."
             exit 1
           fi
-          auth="$(printf 'x-access-token:%s' "$SPM_TOKEN" | base64 | tr -d '\n')"
-          echo "::add-mask::$auth"
+          AUTH=$(printf 'x-access-token:%s' "$SPM_TOKEN" | base64 | tr -d '\n')
+          echo "::add-mask::$AUTH"
           {
             echo "GIT_CONFIG_COUNT=2"
             echo "GIT_CONFIG_KEY_0=http.https://github.com/qtmleap/QuantumLeap.git.extraheader"
-            echo "GIT_CONFIG_VALUE_0=AUTHORIZATION: basic $auth"
+            echo "GIT_CONFIG_VALUE_0=AUTHORIZATION: basic $AUTH"
             echo "GIT_CONFIG_KEY_1=http.https://github.com/qtmleap/QuantumLeap.extraheader"
-            echo "GIT_CONFIG_VALUE_1=AUTHORIZATION: basic $auth"
+            echo "GIT_CONFIG_VALUE_1=AUTHORIZATION: basic $AUTH"
             echo "GIT_TERMINAL_PROMPT=0"
           } >> "$GITHUB_ENV"
 
       - name: Cache SwiftPM
         uses: actions/cache@v6
         with:
-          path: ~/Library/Caches/org.swift.swiftpm
-          key: spm-${{ runner.os }}-${{ hashFiles('Package.swift') }}
-          restore-keys: spm-${{ runner.os }}-
+          path: |
+            .build
+            ~/Library/Caches/org.swift.swiftpm
+          key: spm-${{ runner.os }}-${{ hashFiles('Package.resolved', 'Package.swift') }}
+          restore-keys: |
+            spm-${{ runner.os }}-
 
-      - name: Build
+      # Gate 4/5 — build and run ThunderSDK-Package tests on an iOS Simulator.
+      - name: Build & Test on iOS Simulator
         run: |
-          set -o pipefail
-          xcodebuild \
-            -scheme ThunderSDK-Package \
-            -sdk iphonesimulator \
-            -destination 'generic/platform=iOS Simulator' \
-            -scmProvider system \
-            -skipMacroValidation \
-            -skipPackagePluginValidation \
-            build
+          set -euo pipefail
+          LOG="$GITHUB_WORKSPACE/unit-test.log"
+          RESULT="$RUNNER_TEMP/thunder-sdk-tests-${GITHUB_RUN_ID}.xcresult"
+          rm -rf "$RESULT"
 
-      - name: Test
-        run: |
-          set -o pipefail
-          udid="$(xcrun simctl list devices available -j | python3 -c '
+          SELECTED=$(xcrun simctl list devices available -j | python3 -c "
           import json, re, sys
-
+          data = json.load(sys.stdin)['devices']
           candidates = []
-          for runtime, devices in json.load(sys.stdin)["devices"].items():
-              match = re.search(r"SimRuntime\.iOS-([0-9-]+)$", runtime)
+          for runtime, devices in data.items():
+              match = re.search(r'SimRuntime\.iOS-([0-9-]+)$', runtime)
               if not match:
                   continue
-              version = tuple(int(part) for part in match.group(1).split("-"))
-              candidates += [(version, device["name"], device["udid"]) for device in devices if device["name"].startswith("iPhone")]
-          if candidates:
-              print(max(candidates)[2])
-          ')"
-          if [ -z "$udid" ]; then
-            echo "::error::No available iOS Simulator was found"
-            exit 1
+              version = tuple(int(part) for part in match.group(1).split('-'))
+              for d in devices:
+                  if d['name'].startswith('iPhone') and d.get('isAvailable'):
+                      candidates.append((version, d['name'], d['udid'], d.get('state', '')))
+          if not candidates:
+              sys.exit(1)
+          _, name, udid, state = max(candidates)
+          print(f'{udid}\t{state}\t{name}')
+          ")
+          IFS=$'\t' read -r SIM_ID SIM_STATE SIM_NAME <<< "$SELECTED"
+          echo "Using Simulator: $SIM_NAME ($SIM_ID, state=$SIM_STATE)"
+
+          BOOTED_BY_US=""
+          cleanup() {
+            local status=$?
+            trap - EXIT INT TERM
+            if [ -n "$BOOTED_BY_US" ]; then
+              xcrun simctl shutdown "$BOOTED_BY_US" >/dev/null 2>&1 || true
+            fi
+            exit "$status"
+          }
+          trap cleanup EXIT
+          if [ "$SIM_STATE" != "Booted" ]; then
+            BOOTED_BY_US="$SIM_ID"
           fi
-          xcodebuild \
+
+          xcodebuild test \
             -scheme ThunderSDK-Package \
-            -destination "id=$udid" \
+            -destination "id=$SIM_ID" \
+            -derivedDataPath "$RUNNER_TEMP/DerivedData" \
+            -resultBundlePath "$RESULT" \
             -parallel-testing-enabled NO \
             -scmProvider system \
-            -skipMacroValidation \
             -skipPackagePluginValidation \
-            test
+            -skipMacroValidation \
+            CODE_SIGNING_ALLOWED=NO 2>&1 | tee "$LOG"
+
+          xcrun xcresulttool get test-results summary --path "$RESULT" --compact | \
+            python3 -c '
+          import json, sys
+          s = json.load(sys.stdin)
+          print(json.dumps({k: s.get(k) for k in ("totalTestCount", "passedTests", "failedTests", "skippedTests")}))
+          if (s.get("totalTestCount") or 0) <= 0 or (s.get("failedTests") or 0) != 0:
+              sys.exit("Unit test summary check failed")
+          '
+
+      - name: Warning summary
+        if: always()
+        run: |
+          [ -f unit-test.log ] || exit 0
+          WARNINGS=$(grep -hE ': warning: ' unit-test.log | sort -u || true)
+          COUNT=$(printf '%s' "$WARNINGS" | grep -c . || true)
+          {
+            echo "### Xcode build warnings: ${COUNT}"
+            if [ "$COUNT" -gt 0 ]; then
+              echo '```'
+              printf '%s\n' "$WARNINGS" | head -n 100
+              echo '```'
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload test log
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: unit-test-log-${{ github.run_id }}
+          path: unit-test.log
+          if-no-files-found: ignore
+          retention-days: 7

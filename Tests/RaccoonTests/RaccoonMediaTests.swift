@@ -32,7 +32,7 @@ internal final class RaccoonMediaTests: XCTestCase {
             entries(of: Media.SP3.SVG.self, fileExtension: "svg", host: splatNet3Host),
             entries(of: Media.SP3.WOFF.self, fileExtension: "woff", host: splatNet3Host),
             entries(of: Media.SP3.WOFF2.self, fileExtension: "woff2", host: splatNet3Host),
-        ].flatMap({ $0 })
+        ].flatMap { $0 }
     }
 
     // swiftlint:disable:next implicitly_unwrapped_optional
@@ -41,7 +41,7 @@ internal final class RaccoonMediaTests: XCTestCase {
     override func setUp() {
         super.setUp()
         directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
-        StubURLProtocol.state.withLock({ $0 = .init() })
+        StubURLProtocol.state.withLock { $0 = .init() }
     }
 
     override func tearDown() {
@@ -50,8 +50,8 @@ internal final class RaccoonMediaTests: XCTestCase {
         super.tearDown()
     }
 
-    private static func entries<T: StaticMedia>(of type: T.Type, fileExtension: String, host: String) -> [Asset] {
-        type.allCases.map({ value in
+    private static func entries(of type: (some StaticMedia).Type, fileExtension: String, host: String) -> [Asset] {
+        type.allCases.map { value in
             Asset(
                 name: "\(type).\(value.rawValue)",
                 id: value.id as? String ?? "",
@@ -61,7 +61,7 @@ internal final class RaccoonMediaTests: XCTestCase {
                 fileExtension: fileExtension,
                 remoteHost: host
             )
-        })
+        }
     }
 
     // MARK: - Media
@@ -153,7 +153,7 @@ internal final class RaccoonMediaTests: XCTestCase {
     }
 
     private func stub(_ url: URL, _ stub: StubURLProtocol.Stub = .init()) {
-        StubURLProtocol.state.withLock({ $0.stubs[url] = stub })
+        StubURLProtocol.state.withLock { $0.stubs[url] = stub }
     }
 
     private func makeDownloader() -> AssetDownloader {
@@ -202,6 +202,20 @@ internal final class RaccoonMediaTests: XCTestCase {
         try await assertRejected(.init(mimeType: "image/png", body: body), with: { .unacceptableContent($0) })
     }
 
+    func testRejectsBOMPrefixedHTMLBody() async throws {
+        let doctypeBody = Data([0xEF, 0xBB, 0xBF]) + Data("  \n<!DOCTYPE html><html><body>Not Found</body></html>".utf8)
+        let htmlBody = Data([0xEF, 0xBB, 0xBF]) + Data("<html><body>Not Found</body></html>".utf8)
+        for body in [doctypeBody, htmlBody] {
+            try await assertRejected(.init(mimeType: "image/png", body: body), with: { .unacceptableContent($0) })
+        }
+    }
+
+    func testRejectsHTMLBodyWithSplitMultibytePrefix() async throws {
+        let body: Data = .init(("<!DOCTYPE html><title>aa" + String(repeating: "あ", count: 40) + "</title>").utf8)
+        XCTAssertNil(String(data: body.prefix(128), encoding: .utf8))
+        try await assertRejected(.init(mimeType: "image/png", body: body), with: { .unacceptableContent($0) })
+    }
+
     func testRejectsEmptyResponseWithoutWriting() async throws {
         try await assertRejected(.init(body: .init()), with: { .unacceptableContent($0) })
     }
@@ -218,15 +232,15 @@ internal final class RaccoonMediaTests: XCTestCase {
         stub(page, .init(mimeType: "text/html"))
         stub(empty, .init(body: .init()))
         let invalid: [URL] = [missing, broken, page, empty, offline]
-        let names: [String] = (0 ..< AssetDownloader.maxConcurrentDownloads * 2).map({ "valid-\($0).png" })
-        let valid: [URL] = try names.map({ try makeURL("/images/\($0)") })
-        valid.forEach({ stub($0) })
+        let names: [String] = (0 ..< AssetDownloader.maxConcurrentDownloads * 2).map { "valid-\($0).png" }
+        let valid: [URL] = try names.map { try makeURL("/images/\($0)") }
+        valid.forEach { stub($0) }
 
         let failures: [AssetDownloader.Failure] = try await makeDownloader().store(invalid + valid)
 
         XCTAssertEqual(failures.count, invalid.count)
         XCTAssertEqual(Set(failures.map(\.url)), Set(invalid))
-        XCTAssertEqual(storedItems(), (["images"] + names.map({ "images/\($0)" })).sorted())
+        XCTAssertEqual(storedItems(), (["images"] + names.map { "images/\($0)" }).sorted())
         XCTAssertEqual(requestedURLs.count, invalid.count + valid.count)
     }
 

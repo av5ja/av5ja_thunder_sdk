@@ -11,42 +11,42 @@ import Foundation
 
 public protocol DispatchType: RequestType {
     /// バージョン
-    var version: Int { get}
+    var version: Int { get }
     /// パス
     var targetPath: String { get }
     /// Salmon StatsのURL
     var targetURL: URL { get }
-    
+
     func asURLRequest(data: Data) throws -> URLRequest
 }
 
-extension DispatchType {
-    public var targetURL: URL {
-#if targetEnvironment(simulator)
+public extension DispatchType {
+    var targetURL: URL {
+        #if targetEnvironment(simulator)
         // swiftlint:disable:next force_unwrapping
         .init(string: "https://api.splatnet3.com")!
-#else
+        #else
         // swiftlint:disable:next force_unwrapping
         .init(string: "https://av5ja-dev.lemonandchan.workers.dev")!
-#endif
+        #endif
     }
-    
-    public var targetPath: String {
+
+    var targetPath: String {
         switch hash {
         case .CoopHistoryQuery:
-            return "v\(version)/histories"
+            "v\(version)/histories"
         case .CoopHistoryDetailQuery:
-            return "v\(version)/results"
+            "v\(version)/results"
         case .CoopRecordQuery:
-            return "v\(version)/records"
+            "v\(version)/records"
         case .WeaponRecordQuery:
-            return "v\(version)/weapon_records"
+            "v\(version)/weapon_records"
         default:
             fatalError("This Query Is Not Implemented")
         }
     }
-    
-    public func asURLRequest(data: Data) throws -> URLRequest {
+
+    func asURLRequest(data: Data) throws -> URLRequest {
         var request: URLRequest = .init(url: targetURL.appendingPathComponent(targetPath))
         request.method = HTTPMethod.post
         request.timeoutInterval = TimeInterval(10)

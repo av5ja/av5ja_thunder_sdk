@@ -30,25 +30,25 @@ public extension CoopGrade {
         public var rawValue: RawValue {
             switch self {
             case .Grade00:
-                return 0
+                0
             case .Grade01:
-                return 1
+                1
             case .Grade02:
-                return 2
+                2
             case .Grade03:
-                return 3
+                3
             case .Grade04:
-                return 4
+                4
             case .Grade05:
-                return 5
+                5
             case .Grade06:
-                return 6
+                6
             case .Grade07:
-                return 7
+                7
             case .Grade08:
-                return 8
-            case .Undefined(let rawValue):
-                return rawValue
+                8
+            case let .Undefined(rawValue):
+                rawValue
             }
         }
 
@@ -64,4 +64,3 @@ public extension CoopGrade {
         case Undefined(RawValue)
     }
 }
- 

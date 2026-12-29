@@ -1,0 +1,13 @@
+# File-length policy (max 400 lines) is enforced via SwiftLint (`file_length` in .swiftlint.yml).
+--swiftversion 5.9
+
+--disable andOperator
+--disable enumNamespaces
+--disable numberFormatting
+--disable redundantInternal
+--disable wrapMultilineStatementBraces
+
+--ifdef noindent
+--indentcase false
+--stripunusedargs closure-only
+--exclude .build,DerivedData,*.xcodeproj,Sources/Thunder/Enums/BadgeInfo.swift,Sources/Thunder/Enums/GearInfoClothes.swift,Sources/Thunder/Enums/GearInfoHead.swift,Sources/Thunder/Enums/GearInfoShoes.swift,Sources/Thunder/Enums/LocalizedType.swift,Sources/Thunder/Enums/NamePlateBgInfo.swift,Sources/Thunder/Enums/WeaponInfoMain.swift

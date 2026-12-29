@@ -23,11 +23,11 @@ public enum Species: UndefinedRawRepresentable {
     public var rawValue: String {
         switch self {
         case .Inkling:
-            return "INKLING"
+            "INKLING"
         case .Octoling:
-            return "OCTOLING"
-        case .Undefined(let rawValue):
-            return rawValue
+            "OCTOLING"
+        case let .Undefined(rawValue):
+            rawValue
         }
     }
 }

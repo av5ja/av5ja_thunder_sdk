@@ -24,13 +24,13 @@ public enum CoopWaterLevel {
         public var rawValue: RawValue {
             switch self {
             case .LowTide:
-                return 0
+                0
             case .NormalTide:
-                return 1
+                1
             case .HighTide:
-                return 2
-            case .Undefined(let rawValue):
-                return rawValue
+                2
+            case let .Undefined(rawValue):
+                rawValue
             }
         }
 

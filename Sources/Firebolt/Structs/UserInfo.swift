@@ -13,25 +13,26 @@ public struct UserInfo: Codable, AuthenticationCredential, Identifiable {
     public struct Token: Codable {
         public let token: String
         public let expiresIn: Date
-        
+
         public var requiresRefresh: Bool {
             expiresIn < .init()
         }
-        
+
         public init(token: String) {
             self.token = token
-            self.expiresIn = .init(timeIntervalSinceNow: 60 * 60 * 2)
+            expiresIn = .init(timeIntervalSinceNow: 60 * 60 * 2)
         }
     }
-    
+
     public let bulletToken: Token
     public let gameWebToken: JWT<GameWebToken.Token>
     public let version: String
     public let userAgent: String
-    
+
     public var id: String {
         gameWebToken.payload.links.networkServiceAccount.id
     }
+
     public var requiresRefresh: Bool {
         bulletToken.requiresRefresh
     }

@@ -34,7 +34,7 @@ public final class MITMServer: Sendable {
         let serverContext: NIOSSLContext = try configuration.makeServerContext()
         let clientContext: NIOSSLContext = try .init(configuration: .makeClientConfiguration())
         let connector: ConnectHandler.Connector = ConnectHandler.makeTLSConnector(context: clientContext)
-        self.server = .init(port: port, childChannelInitializer: { channel in
+        server = .init(port: port, childChannelInitializer: { channel in
             channel.pipeline.addHandlers([
                 ByteToMessageHandler(HTTPRequestDecoder(leftOverBytesStrategy: .forwardBytes)),
                 HTTPResponseEncoder(),

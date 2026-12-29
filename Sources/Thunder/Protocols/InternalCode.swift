@@ -14,8 +14,8 @@ public protocol InternalCode: UndefinedRawRepresentable {
     var code: RawValue { get }
 }
 
-extension InternalCode {
-    public var code: RawValue {
+public extension InternalCode {
+    var code: RawValue {
         rawValue
     }
 }

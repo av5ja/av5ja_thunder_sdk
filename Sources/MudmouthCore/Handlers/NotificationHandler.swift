@@ -7,8 +7,6 @@
 //
 
 import Foundation
-import Gzip
-import NIOHTTP1
 import UserNotifications
 
 internal class NotificationHandler {

@@ -7,7 +7,7 @@
 //
 
 @propertyWrapper
-public struct NullCodable<T>: Codable where T: Codable {
+public struct NullCodable<T: Codable>: Codable {
     public var wrappedValue: T?
 
     public init(wrappedValue: T?) {

@@ -56,7 +56,7 @@ internal final class FireboltTests: XCTestCase {
         do {
             _ = try await firebolt.getCoopHistory()
             XCTFail("must throw")
-        } catch SPError.StatusCode(_, let status) {
+        } catch let SPError.StatusCode(_, status) {
             XCTAssertEqual(status, 503)
         }
 
@@ -64,8 +64,7 @@ internal final class FireboltTests: XCTestCase {
         do {
             _ = try await firebolt.getCoopHistory()
             XCTFail("must throw")
-        } catch SPError.DecodingFailed {
-        }
+        } catch SPError.DecodingFailed {}
     }
 
     func testCancellationIsPreserved() async throws {
@@ -121,7 +120,7 @@ internal final class FireboltTests: XCTestCase {
     }
 
     func testInterceptorIsSharedAndTracksStoredCredential() throws {
-        let store: MemoryStore = .init(try Self.credential("old"))
+        let store: MemoryStore = try .init(Self.credential("old"))
         let firebolt: Firebolt = Self.firebolt(store: store)
         let interceptor = try firebolt.authenticationInterceptor()
         XCTAssertTrue(try firebolt.authenticationInterceptor() === interceptor)
@@ -133,7 +132,7 @@ internal final class FireboltTests: XCTestCase {
     }
 
     func testRetriesWithNewerStoredCredential() async throws {
-        let store: MemoryStore = .init(try Self.credential("old"))
+        let store: MemoryStore = try .init(Self.credential("old"))
         let renewed: UserInfo = try Self.credential("new")
         StubURLProtocol.handler = { request in
             guard request.value(forHTTPHeaderField: "Authorization") == "Bearer new" else {
@@ -150,18 +149,18 @@ internal final class FireboltTests: XCTestCase {
         let current: UserInfo = try Self.credential("current")
         let failing: MemoryStore = .init(nil)
         failing.failure = StoreError()
-        let cases: [(store: MemoryStore, succeeds: Bool)] = [
+        let cases: [(store: MemoryStore, succeeds: Bool)] = try [
             (MemoryStore(nil), false),
             (MemoryStore(current), false),
             (failing, false),
-            (MemoryStore(try Self.credential("renewed")), true),
+            (MemoryStore(Self.credential("renewed")), true),
         ]
         for (store, succeeds) in cases {
             let results: Locked<[Bool]> = .init([])
             CredentialAuthenticator(store: store).refresh(current, for: .default, completion: { result in
-                results.withValue({ $0.append((try? result.get()) != nil) })
+                results.withValue { $0.append((try? result.get()) != nil) }
             })
-            XCTAssertEqual(results.withValue({ $0 }), [succeeds])
+            XCTAssertEqual(results.withValue { $0 }, [succeeds])
         }
     }
 

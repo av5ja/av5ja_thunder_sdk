@@ -16,11 +16,11 @@ public final class CoopResultQuery: URLRequestConvertible {
     public typealias ResponseType = Response
 
     public let histories: [CoopResultQuery.CoopHistory<Data>]
-    
+
     public init(histories: [CoopResultQuery.CoopHistory<Data>]) {
         self.histories = histories
     }
-    
+
     public struct Response<T: Codable>: Codable {
         public let histories: [CoopHistory<T>]
     }
@@ -29,7 +29,7 @@ public final class CoopResultQuery: URLRequestConvertible {
         public let schedule: CoopScheduleQuery.Schedule
         public let results: [T]
     }
-    
+
     public func asURLRequest() throws -> URLRequest {
         let url: URL = .init(unsafeString: "https://av5ja-dev.lemonandchan.workers.dev/v3/results")
         var request: URLRequest = .init(url: url)
@@ -37,20 +37,20 @@ public final class CoopResultQuery: URLRequestConvertible {
         request.timeoutInterval = TimeInterval(10)
         request.headers.update(.contentType("application/json"))
         // 不正なデータを黙って捨てるとリザルトが欠損するので、変換できなければエラーにする
-        let parameters: [String: Any] = [
-            "histories": try histories.map({ history in
-                [
-                    "schedule": try history.schedule.dictionaryObject(),
-                    "results": try history.results.map({ try $0.dictionaryObject() }),
+        let parameters: [String: Any] = try [
+            "histories": histories.map { history in
+                try [
+                    "schedule": history.schedule.dictionaryObject(),
+                    "results": history.results.map { try $0.dictionaryObject() },
                 ] as [String: Any]
-            }),
+            },
         ]
         request.httpBody = try JSONSerialization.data(withJSONObject: parameters)
         return request
     }
 }
 
-fileprivate extension CoopScheduleQuery.Schedule {
+private extension CoopScheduleQuery.Schedule {
     func dictionaryObject() throws -> [String: Any] {
         let encoder: JSONEncoder = .init()
         encoder.dateEncodingStrategy = .iso8601
@@ -58,7 +58,7 @@ fileprivate extension CoopScheduleQuery.Schedule {
     }
 }
 
-fileprivate extension Data {
+private extension Data {
     func dictionaryObject() throws -> [String: Any] {
         guard let object: [String: Any] = try? JSONSerialization.jsonObject(with: self) as? [String: Any] else {
             throw SPError.EncodingFailed

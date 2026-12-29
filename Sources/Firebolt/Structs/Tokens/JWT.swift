@@ -38,8 +38,8 @@ public struct JWT<T: PayloadType>: Codable {
         guard values.count == 3, let signature: String = values.last, !signature.isEmpty else {
             throw SPError.Token(.DataCorrupted)
         }
-        self.header = try Self.decode(Header.self, from: values[0])
-        self.payload = try Self.decode(T.self, from: values[1])
+        header = try Self.decode(Header.self, from: values[0])
+        payload = try Self.decode(T.self, from: values[1])
         self.signature = signature
         self.rawValue = rawValue
     }

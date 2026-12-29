@@ -57,11 +57,11 @@ internal final class CertificateServer: @unchecked Sendable {
         let pemString: String = self?.currentPEMString ?? ""
         return channel.pipeline
             .configureHTTPServerPipeline()
-            .flatMap({ channel.pipeline.addHandler(CertificateHandler(pemString: pemString)) })
+            .flatMap { channel.pipeline.addHandler(CertificateHandler(pemString: pemString)) }
     })
 
     private var currentPEMString: String {
-        lock.withLock({ pemString })
+        lock.withLock { pemString }
     }
 
     init(port: Int = CertificateServer.defaultPort) {
@@ -71,19 +71,19 @@ internal final class CertificateServer: @unchecked Sendable {
     /// 起動済みなら配信する証明書だけを差し替える
     @discardableResult
     func start(pemString: String) -> Task<Void, Error> {
-        let server: LoopbackServer = lock.withLock({
+        let server: LoopbackServer = lock.withLock {
             self.pemString = pemString
             return self.server
-        })
+        }
         return server.start()
     }
 
     @discardableResult
     func stop() -> Task<Void, Error> {
-        lock.withLock({ server }).stop()
+        lock.withLock { server }.stop()
     }
 
     func boundPort() async -> Int? {
-        await lock.withLock({ server }).localAddress()?.port
+        await lock.withLock { server }.localAddress()?.port
     }
 }

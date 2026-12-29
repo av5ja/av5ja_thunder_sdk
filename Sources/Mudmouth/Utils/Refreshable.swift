@@ -21,7 +21,7 @@ private struct ScenePhaseObserverModifier: ViewModifier {
     func body(content: Content) -> some View {
         content
             .onChange(of: scenePhase, perform: { newValue in
-                if newValue == .active {
+                if newValue == .active, !RequestManager.isStartingVPN {
                     stopVPNTunnel()
                 }
             })
@@ -77,11 +77,11 @@ private struct ThrowingRefreshModifier: ViewModifier {
     }
 }
 
+@MainActor
 public extension View {
     /// アプリに戻ったときにVPNを停止する
     ///
     /// 停止できなかった場合は`refreshable(action:)`と同じ方法でトーストを表示する
-    @MainActor
     func addScenePhaseObserver(_ scene: ScenePhase) -> some View {
         modifier(ScenePhaseObserverModifier(scenePhase: scene))
     }
@@ -89,7 +89,6 @@ public extension View {
     /// 引っ張って更新の結果をトーストで表示する
     ///
     /// 上位のViewに`.toastOverlay(_:edge:)`があればそれを利用し、なければこのView上に表示する
-    @MainActor
     func refreshable(action: @escaping @Sendable () async throws -> Void) -> some View {
         modifier(ThrowingRefreshModifier(action: action))
     }

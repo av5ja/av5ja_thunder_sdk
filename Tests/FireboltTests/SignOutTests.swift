@@ -23,7 +23,7 @@ internal final class SignOutTests: XCTestCase {
     }
 
     func testSignOutClearsStoredAndCachedCredential() async throws {
-        let store: MemoryStore = .init(try Self.credential("token"))
+        let store: MemoryStore = try .init(Self.credential("token"))
         let firebolt: Firebolt = Self.firebolt(store: store)
         let interceptor = try firebolt.authenticationInterceptor()
         XCTAssertNotNil(interceptor.credential)
@@ -79,7 +79,7 @@ internal final class SignOutTests: XCTestCase {
     }
 
     func testSignOutPropagatesStoreFailureAndCanBeRetried() throws {
-        let store: MemoryStore = .init(try Self.credential("token"))
+        let store: MemoryStore = try .init(Self.credential("token"))
         let firebolt: Firebolt = Self.firebolt(store: store)
         store.failure = StoreError()
         XCTAssertThrowsError(try firebolt.signOut()) { error in
@@ -94,7 +94,7 @@ internal final class SignOutTests: XCTestCase {
 
     /// 他のインスタンスから保存先が削除された場合も、次のリクエストから反映される
     func testClearingStoreIsReflectedInExistingInstance() throws {
-        let store: MemoryStore = .init(try Self.credential("token"))
+        let store: MemoryStore = try .init(Self.credential("token"))
         let firebolt: Firebolt = Self.firebolt(store: store)
         XCTAssertNotNil(try firebolt.authenticationInterceptor().credential)
         try store.clear()

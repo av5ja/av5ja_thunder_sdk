@@ -27,7 +27,7 @@ internal enum RegexCache {
         guard let compiled: NSRegularExpression = try? .init(pattern: pattern) else {
             return nil
         }
-        return storage.withLockUnchecked({ storage in
+        return storage.withLockUnchecked { storage in
             if let cached: NSRegularExpression = storage[pattern] {
                 return cached
             }
@@ -36,7 +36,7 @@ internal enum RegexCache {
             }
             storage[pattern] = compiled
             return compiled
-        })
+        }
     }
 }
 
@@ -49,7 +49,7 @@ extension String {
             .replacingOccurrences(of: "+", with: "-")
             .replacingOccurrences(of: "/", with: "_")
     }
-    
+
     /// Base64またはBase64URL文字列から復号する
     ///
     /// 不正な文字や長さ、UTF-8として解釈できないデータの場合は`nil`を返す
@@ -62,7 +62,7 @@ extension String {
         }
         return String(data: data, encoding: .utf8)
     }
-    
+
     /// 正規表現でマッチングし、合致した文字列をグループを指定して返す
     func capture(pattern: String, group: Int) -> String? {
         capture(pattern: pattern, group: [group]).first
@@ -77,12 +77,12 @@ extension String {
         else {
             return []
         }
-        return group.compactMap({ index in
-            guard (0..<match.numberOfRanges).contains(index) else {
+        return group.compactMap { index in
+            guard (0 ..< match.numberOfRanges).contains(index) else {
                 return nil
             }
             return substring(in: match.range(at: index))
-        })
+        }
     }
 
     /// 正規表現でマッチングし、合致した文字列を全て返す
@@ -90,7 +90,7 @@ extension String {
         guard let regex: NSRegularExpression = RegexCache.regex(for: pattern) else {
             return []
         }
-        return regex.matches(in: self, range: utf16Range).compactMap({ substring(in: $0.range) })
+        return regex.matches(in: self, range: utf16Range).compactMap { substring(in: $0.range) }
     }
 
     /// NSRangeはUTF-16単位なので`count`ではなく`utf16.count`を使う

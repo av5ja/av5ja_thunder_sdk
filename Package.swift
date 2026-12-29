@@ -7,26 +7,31 @@ let package = Package(
     name: "ThunderSDK",
     defaultLocalization: "en",
     platforms: [
-        .iOS(.v17), .macOS(.v13)
+        .iOS(.v17), .macOS(.v13),
     ],
     products: [
         // Products define the executables and libraries a package produces, making them visible to other packages.
         .library(
             name: "Thunder",
-            targets: ["Thunder"]),
+            targets: ["Thunder"]
+        ),
         .library(
             name: "Raccoon",
-            targets: ["Raccoon"]),
+            targets: ["Raccoon"]
+        ),
         // Extension-safe subset of Mudmouth without UI dependencies.
         .library(
             name: "MudmouthCore",
-            targets: ["MudmouthCore"]),
+            targets: ["MudmouthCore"]
+        ),
         .library(
             name: "Mudmouth",
-            targets: ["Mudmouth"]),
+            targets: ["Mudmouth"]
+        ),
         .library(
             name: "Firebolt",
-            targets: ["Thunder", "Firebolt", "Raccoon"]),
+            targets: ["Thunder", "Firebolt", "Raccoon"]
+        ),
     ],
     dependencies: [
         .package(url: "https://github.com/Alamofire/Alamofire.git", from: "5.9.1"),
@@ -41,14 +46,16 @@ let package = Package(
         // Targets are the basic building blocks of a package, defining a module or a test suite.
         // Targets can depend on other targets in this package and products from dependencies.
         .target(
-            name: "Thunder"),
+            name: "Thunder"
+        ),
         .target(
             name: "Raccoon",
             dependencies: [
                 "Thunder",
                 .product(name: "QuantumLeapCore", package: "QuantumLeap"),
                 .product(name: "QuantumLeapLogging", package: "QuantumLeap"),
-            ]),
+            ]
+        ),
         .target(
             name: "MudmouthCore",
             // Linked into the packet tunnel extension: never add a target that imports SwiftUI or UIKit (Thunder does).
@@ -62,7 +69,8 @@ let package = Package(
                 .product(name: "NIOPosix", package: "swift-nio"),
                 .product(name: "NIOHTTP1", package: "swift-nio"),
                 .product(name: "NIOSSL", package: "swift-nio-ssl"),
-            ]),
+            ]
+        ),
         .target(
             name: "Mudmouth",
             dependencies: [
@@ -71,7 +79,8 @@ let package = Package(
                 "Thunder",
                 .product(name: "QuantumLeapLogging", package: "QuantumLeap"),
                 .product(name: "QuantumLeapUI", package: "QuantumLeap"),
-            ]),
+            ]
+        ),
         .target(
             name: "Firebolt",
             dependencies: [
@@ -80,13 +89,16 @@ let package = Package(
                 "Thunder",
                 .product(name: "QuantumLeapKeychain", package: "QuantumLeap"),
                 .product(name: "QuantumLeapLogging", package: "QuantumLeap"),
-            ]),
+            ]
+        ),
         .testTarget(
             name: "ThunderTests",
-            dependencies: ["Thunder"]),
+            dependencies: ["Thunder"]
+        ),
         .testTarget(
             name: "RaccoonTests",
-            dependencies: ["Raccoon", "Thunder"]),
+            dependencies: ["Raccoon", "Thunder"]
+        ),
         .testTarget(
             name: "MudmouthTests",
             dependencies: [
@@ -97,7 +109,8 @@ let package = Package(
                 .product(name: "NIO", package: "swift-nio"),
                 .product(name: "NIOHTTP1", package: "swift-nio"),
                 .product(name: "NIOEmbedded", package: "swift-nio"),
-            ]),
+            ]
+        ),
         .testTarget(
             name: "FireboltTests",
             dependencies: [
@@ -105,6 +118,7 @@ let package = Package(
                 "Thunder",
                 "Mudmouth",
                 .product(name: "QuantumLeapKeychain", package: "QuantumLeap"),
-            ]),
+            ]
+        ),
     ]
 )

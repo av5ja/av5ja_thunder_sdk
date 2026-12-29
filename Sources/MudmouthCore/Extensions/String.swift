@@ -27,7 +27,7 @@ internal enum RegexCache {
         guard let compiled: NSRegularExpression = try? .init(pattern: pattern) else {
             return nil
         }
-        return storage.withLockUnchecked({ storage in
+        return storage.withLockUnchecked { storage in
             if let cached: NSRegularExpression = storage[pattern] {
                 return cached
             }
@@ -36,7 +36,7 @@ internal enum RegexCache {
             }
             storage[pattern] = compiled
             return compiled
-        })
+        }
     }
 }
 
@@ -51,19 +51,19 @@ extension String {
         else {
             return []
         }
-        return group.compactMap({ index in
-            guard (0..<match.numberOfRanges).contains(index) else {
+        return group.compactMap { index in
+            guard (0 ..< match.numberOfRanges).contains(index) else {
                 return nil
             }
             return substring(in: match.range(at: index))
-        })
+        }
     }
 
     func capture(pattern: String) -> [String] {
         guard let regex: NSRegularExpression = RegexCache.regex(for: pattern) else {
             return []
         }
-        return regex.matches(in: self, range: utf16Range).compactMap({ substring(in: $0.range) })
+        return regex.matches(in: self, range: utf16Range).compactMap { substring(in: $0.range) }
     }
 
     /// NSRangeはUTF-16単位なので`count`ではなく`utf16.count`を使う

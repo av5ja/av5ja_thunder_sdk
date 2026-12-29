@@ -107,10 +107,10 @@ internal final class ParsingTests: XCTestCase {
         DispatchQueue.concurrentPerform(iterations: RegexCache.capacity * 8, execute: { index in
             let value: Int = index % (RegexCache.capacity * 2)
             if "id=\(value);".capture(pattern: "id=(\(value));", group: 1) != "\(value)" {
-                failures.withValue({ $0 += 1 })
+                failures.withValue { $0 += 1 }
             }
         })
-        XCTAssertEqual(failures.withValue({ $0 }), 0)
+        XCTAssertEqual(failures.withValue { $0 }, 0)
     }
 
     // MARK: - Dates

@@ -23,7 +23,7 @@ public struct Connect: View {
     private var toastCenter: ToastCenter {
         inheritedToastCenter ?? localToastCenter
     }
-    
+
     public init() {}
 
     public var body: some View {

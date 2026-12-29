@@ -15,8 +15,8 @@ public protocol URLConvertible: UndefinedRawRepresentable {
     var assetURL: URL? { get }
 }
 
-extension URLConvertible where RawValue == String {
-    public var assetURL: URL? {
+public extension URLConvertible where RawValue == String {
+    var assetURL: URL? {
         // `isDirectory`を明示しないと生成のたびにファイルシステムへ問い合わせが発生する
         AssetCache.directory
             .appendingPathComponent(path, isDirectory: true)

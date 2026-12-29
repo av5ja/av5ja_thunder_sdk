@@ -1,5 +1,5 @@
 //
-//  CoopHistoryQuery.swift
+//  CoopHistoryDetailQuery.swift
 //  Thunder
 //
 //  Created by devonly on 2023/09/05.
@@ -18,8 +18,8 @@ public final class CoopHistoryDetailQuery: RequestType {
     public let variables: [String: String]
 
     init(resultId: CoopHistoryDetail.Id) {
-        self.variables = [
-            "coopHistoryDetailId": resultId.id
+        variables = [
+            "coopHistoryDetailId": resultId.id,
         ]
     }
 
@@ -40,11 +40,11 @@ public final class CoopHistoryDetailQuery: RequestType {
         public let myResult: MemberResult
         public let otherResults: [MemberResult]
         public let waveDetails: [WaveResult]
-        
+
         public var members: [MemberResult] {
             [myResult] + otherResults
         }
-        
+
         public var isPrivate: Bool {
             schedule.mode == .PRIVATE_CUSTOM || schedule.mode == .PRIVATE_SCENARIO
         }
@@ -68,14 +68,14 @@ public final class CoopHistoryDetailQuery: RequestType {
         public let waterLevel: CoopWaterLevel.Id
         public let isClear: Bool
     }
-    
+
     public struct TextColor: Codable {
         public let a: Decimal
         public let b: Decimal
         public let g: Decimal
         public let r: Decimal
     }
-    
+
     public struct Background: Codable {
         public let textColor: TextColor
         public let id: NamePlateBgInfo.Id
@@ -85,7 +85,7 @@ public final class CoopHistoryDetailQuery: RequestType {
         public let badges: [BadgeInfo.Id?]
         public let background: Background
     }
-    
+
     public struct MemberResult: Codable {
         public let hash: String
         public let nplnUserId: String

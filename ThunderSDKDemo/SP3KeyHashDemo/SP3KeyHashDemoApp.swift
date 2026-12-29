@@ -1,5 +1,5 @@
 //
-//  ThunderDemoApp.swift
+//  SP3KeyHashDemoApp.swift
 //  ThunderDemo
 //
 //  Created by devonly on 2024/05/06.

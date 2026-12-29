@@ -27,7 +27,7 @@ internal final class FireboltQueryTests: XCTestCase {
     func testCoopHistoryDetailQueryRequest() throws {
         let uuid: UUID = try XCTUnwrap(.init(uuidString: Self.uuidString))
         let resultId: CoopHistoryDetail.Id = .init(nplnUserId: Self.nplnUserId, playTime: .init(timeIntervalSince1970: 1_717_158_896), uuid: uuid)
-        let encoded: String = "Q29vcEhpc3RvcnlEZXRhaWwtdS1hYmNkZWZnaGlqMDEyMzQ1Njc4OToyMDI0MDUzMVQxMjM0NTZfMDEyMzQ1NjctODlhYi1jZGVmLTAxMjMtNDU2Nzg5YWJjZGVm"
+        let encoded = "Q29vcEhpc3RvcnlEZXRhaWwtdS1hYmNkZWZnaGlqMDEyMzQ1Njc4OToyMDI0MDUzMVQxMjM0NTZfMDEyMzQ1NjctODlhYi1jZGVmLTAxMjMtNDU2Nzg5YWJjZGVm"
         try assertGraphQL(
             CoopHistoryDetailQuery(resultId: resultId),
             hash: "f2d55873a9281213ae27edc171e2b19131b3021a2ae263757543cdd3bf015cc8",
@@ -132,7 +132,7 @@ internal final class FireboltQueryTests: XCTestCase {
         XCTAssertFalse(SHA256Hash.allCases.isEmpty)
         for hash in SHA256Hash.allCases {
             XCTAssertEqual(hash.rawValue.count, 64, "\(hash)")
-            XCTAssertTrue(hash.rawValue.allSatisfy({ hexDigits.contains($0) }), "\(hash)")
+            XCTAssertTrue(hash.rawValue.allSatisfy { hexDigits.contains($0) }, "\(hash)")
             XCTAssertEqual(hash.id, hash.rawValue, "\(hash)")
         }
     }
@@ -209,7 +209,7 @@ internal final class FireboltQueryTests: XCTestCase {
     // MARK: - CoopHistoryDetail.Id
 
     func testResultIdParsesAllComponents() throws {
-        let value: String = "CoopHistoryDetail-u-\(Self.nplnUserId):20240531T123456_\(Self.uuidString)"
+        let value = "CoopHistoryDetail-u-\(Self.nplnUserId):20240531T123456_\(Self.uuidString)"
         let resultId: CoopHistoryDetail.Id = try .init(value.base64EncodedString)
         XCTAssertEqual(resultId.nplnUserId, Self.nplnUserId)
         XCTAssertEqual(resultId.playTime, Date(timeIntervalSince1970: 1_717_158_896))
@@ -223,9 +223,9 @@ internal final class FireboltQueryTests: XCTestCase {
     }
 
     func testResultIdRejectsMissingOrMalformedComponents() {
-        let user: String = "-u-\(Self.nplnUserId)"
-        let time: String = ":20240531T123456"
-        let uuid: String = "_\(Self.uuidString)"
+        let user = "-u-\(Self.nplnUserId)"
+        let time = ":20240531T123456"
+        let uuid = "_\(Self.uuidString)"
         let decoded: [String] = [
             "CoopHistoryDetail",
             "\(time)\(uuid)",
@@ -253,8 +253,8 @@ internal final class FireboltQueryTests: XCTestCase {
         }
     }
 
-    private func assertGraphQL<T: RequestType>(
-        _ query: T,
+    private func assertGraphQL(
+        _ query: some RequestType,
         hash: String,
         variables: String = "{}",
         file: StaticString = #filePath,
@@ -276,14 +276,14 @@ internal final class FireboltQueryTests: XCTestCase {
         )
     }
 
-    private func assertDispatch<T: DispatchType>(_ query: T, path: String, file: StaticString = #filePath, line: UInt = #line) throws {
+    private func assertDispatch(_ query: some DispatchType, path: String, file: StaticString = #filePath, line: UInt = #line) throws {
         let body: Data = .init(#"{"data":{}}"#.utf8)
         let request: URLRequest = try query.asURLRequest(data: body)
-#if targetEnvironment(simulator)
-        let host: String = "api.splatnet3.com"
-#else
-        let host: String = "av5ja-dev.lemonandchan.workers.dev"
-#endif
+        #if targetEnvironment(simulator)
+        let host = "api.splatnet3.com"
+        #else
+        let host = "av5ja-dev.lemonandchan.workers.dev"
+        #endif
         XCTAssertEqual(request.httpMethod, "POST", file: file, line: line)
         XCTAssertEqual(request.url?.host, host, file: file, line: line)
         XCTAssertEqual(request.url?.path, path, file: file, line: line)

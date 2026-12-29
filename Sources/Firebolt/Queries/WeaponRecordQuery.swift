@@ -15,7 +15,7 @@ public final class WeaponRecordQuery: DispatchType {
     public let hash: SHA256Hash = .WeaponRecordQuery
 
     init() {}
-    
+
     public struct Response: Codable {
 //        public let assetURLs: [URL]
     }

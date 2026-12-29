@@ -1,0 +1,287 @@
+# ThunderSDK Swift Package release
+# Trigger: merge to master/main that advances `VERSION` (creates immutable tag + GitHub Release),
+#          or push a SemVer tag (`v1.2.3` or `1.2.3`, optional `-beta.1` pre-release suffix)
+name: Deployment
+
+on:
+  push:
+    branches:
+      - master
+      - main
+    tags:
+      - "v[0-9]+.[0-9]+.[0-9]+*"
+      - "[0-9]+.[0-9]+.[0-9]+*"
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  # Version-advance gate (Ubuntu): a merge to master/main releases only when VERSION is newer than the latest
+  # SemVer tag, so docs-only / unversioned merges never boot a macOS VM. Tag pushes always verify and pass.
+  check-release:
+    name: Check Release
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      should_release: ${{ steps.gate.outputs.should_release }}
+      create_tag: ${{ steps.gate.outputs.create_tag }}
+      tag: ${{ steps.gate.outputs.tag }}
+      version: ${{ steps.gate.outputs.version }}
+    steps:
+      - name: Checkout
+        if: github.event_name == 'push' && github.ref_type == 'branch'
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          fetch-tags: true
+          persist-credentials: false
+
+      - name: Version-advance gate
+        id: gate
+        env:
+          VERSION_FILE: VERSION
+          REQUESTED_TAG: ${{ github.ref_name }}
+        run: |
+          python3 - <<'PY'
+          import os, re, subprocess
+
+          SEMVER = re.compile(r"(v?)(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:-([0-9A-Za-z.-]+))?(?:\+[0-9A-Za-z.-]+)?")
+
+          def precedence(m):
+              pre = m[5]
+              ids = [] if pre is None else [(0, int(p), "") if p.isdigit() else (1, 0, p) for p in pre.split(".")]
+              return (int(m[2]), int(m[3]), int(m[4]), pre is None, ids)
+
+          def finish(release, reason, tag="", create_tag=False):
+              with open(os.environ["GITHUB_OUTPUT"], "a") as out:
+                  out.write(f"should_release={str(release).lower()}\n")
+                  out.write(f"create_tag={str(create_tag).lower()}\n")
+                  out.write(f"tag={tag}\nversion={tag.removeprefix('v')}\n")
+              print(f"::notice::{'Releasing' if release else 'Skipping release'}: {reason}")
+              raise SystemExit(0)
+
+          if os.environ["GITHUB_EVENT_NAME"] != "push" or os.environ["GITHUB_REF_TYPE"] != "branch":
+              finish(True, "tag push or manual run", os.environ["REQUESTED_TAG"])
+
+          path = os.environ["VERSION_FILE"]
+          if not os.path.isfile(path):
+              finish(False, f"no {path} file")
+          with open(path) as f:
+              version = f.read().strip()
+          current = SEMVER.fullmatch(version)
+          if not current:
+              finish(False, f"{path} is not SemVer: {version!r}")
+          tags = subprocess.run(["git", "tag", "--list"], check=True, capture_output=True, text=True).stdout.split()
+          latest = max(filter(None, map(SEMVER.fullmatch, tags)), key=precedence, default=None)
+          if latest and precedence(current) <= precedence(latest):
+              finish(False, f"{path} {version} has not advanced past {latest[0]}")
+          prefix = latest[1] if latest else "v"
+          finish(True, f"{version} is new", prefix + version.removeprefix("v"), create_tag=True)
+          PY
+
+      - name: Tag must be SemVer and reachable from the default branch
+        if: github.ref_type == 'tag'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+          SHA: ${{ github.sha }}
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+        run: |
+          set -euo pipefail
+          if [[ ! "$TAG" =~ ^v?(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)(-[0-9A-Za-z.-]+)?(\+[0-9A-Za-z.-]+)?$ ]]; then
+            echo "::error::Tag '$TAG' is not SemVer"
+            exit 1
+          fi
+          STATUS=$(gh api "repos/${GITHUB_REPOSITORY}/compare/${DEFAULT_BRANCH}...${SHA}" --jq '.status')
+          case "$STATUS" in
+            behind|identical) echo "Tag $TAG ($SHA) is reachable from $DEFAULT_BRANCH" ;;
+            *) echo "::error::Tag $TAG ($SHA) is not on $DEFAULT_BRANCH (compare status: $STATUS)"; exit 1 ;;
+          esac
+
+  test:
+    name: Build & Test
+    needs: check-release
+    if: needs.check-release.outputs.should_release == 'true'
+    runs-on: macos-15
+    timeout-minutes: 45
+    env:
+      HAS_QL_APP: ${{ secrets.QTMLEAP_APP_CLIENT_ID != '' && secrets.QTMLEAP_APP_PRIVATE_KEY != '' }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Select latest Xcode
+        run: |
+          set -euo pipefail
+          shopt -s nullglob nocasematch
+          CANDIDATES=()
+          for app in /Applications/Xcode_27*.app; do
+            [[ "$app" == *beta* ]] && continue
+            CANDIDATES+=("$app")
+          done
+          if [ "${#CANDIDATES[@]}" -eq 0 ]; then
+            for app in /Applications/Xcode_*.app; do
+              [[ "$app" == *beta* ]] && continue
+              CANDIDATES+=("$app")
+            done
+          fi
+          if [ "${#CANDIDATES[@]}" -eq 0 ] && [ -d /Applications/Xcode.app ]; then
+            CANDIDATES=(/Applications/Xcode.app)
+          fi
+          if [ "${#CANDIDATES[@]}" -eq 0 ]; then
+            echo "::error::No Xcode installation found under /Applications."
+            exit 1
+          fi
+          XCODE_APP=$(printf '%s\n' "${CANDIDATES[@]}" | sort -V | tail -n 1)
+          sudo xcode-select -s "$XCODE_APP/Contents/Developer"
+          xcodebuild -version
+          swift --version
+
+      - name: Mint short-lived QuantumLeap token (GitHub App)
+        id: quantumleap-token
+        if: env.HAS_QL_APP == 'true'
+        uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
+        with:
+          client-id: ${{ secrets.QTMLEAP_APP_CLIENT_ID }}
+          private-key: ${{ secrets.QTMLEAP_APP_PRIVATE_KEY }}
+          owner: qtmleap
+          repositories: QuantumLeap
+          permission-contents: read
+
+      - name: Configure QuantumLeap SPM access (scoped)
+        env:
+          SPM_TOKEN: ${{ steps.quantumleap-token.outputs.token || secrets.QUANTUMLEAP_READ_TOKEN }}
+        run: |
+          set -euo pipefail
+          if [ -z "$SPM_TOKEN" ]; then
+            echo "::error::No credentials for qtmleap/QuantumLeap are configured."
+            exit 1
+          fi
+          AUTH=$(printf 'x-access-token:%s' "$SPM_TOKEN" | base64 | tr -d '\n')
+          echo "::add-mask::$AUTH"
+          {
+            echo "GIT_CONFIG_COUNT=2"
+            echo "GIT_CONFIG_KEY_0=http.https://github.com/qtmleap/QuantumLeap.git.extraheader"
+            echo "GIT_CONFIG_VALUE_0=AUTHORIZATION: basic $AUTH"
+            echo "GIT_CONFIG_KEY_1=http.https://github.com/qtmleap/QuantumLeap.extraheader"
+            echo "GIT_CONFIG_VALUE_1=AUTHORIZATION: basic $AUTH"
+            echo "GIT_TERMINAL_PROMPT=0"
+          } >> "$GITHUB_ENV"
+
+      - name: Cache SwiftPM
+        uses: actions/cache@v6
+        with:
+          path: |
+            .build
+            ~/Library/Caches/org.swift.swiftpm
+          key: spm-release-${{ runner.os }}-${{ hashFiles('Package.resolved', 'Package.swift') }}
+          restore-keys: |
+            spm-release-${{ runner.os }}-
+
+      - name: Build & Test on iOS Simulator
+        run: |
+          set -euo pipefail
+          RESULT="$RUNNER_TEMP/thunder-sdk-release-tests-${GITHUB_RUN_ID}.xcresult"
+          rm -rf "$RESULT"
+
+          SELECTED=$(xcrun simctl list devices available -j | python3 -c "
+          import json, re, sys
+          data = json.load(sys.stdin)['devices']
+          candidates = []
+          for runtime, devices in data.items():
+              match = re.search(r'SimRuntime\.iOS-([0-9-]+)$', runtime)
+              if not match:
+                  continue
+              version = tuple(int(part) for part in match.group(1).split('-'))
+              for d in devices:
+                  if d['name'].startswith('iPhone') and d.get('isAvailable'):
+                      candidates.append((version, d['name'], d['udid'], d.get('state', '')))
+          if not candidates:
+              sys.exit(1)
+          _, name, udid, state = max(candidates)
+          print(f'{udid}\t{state}\t{name}')
+          ")
+          IFS=$'\t' read -r SIM_ID SIM_STATE SIM_NAME <<< "$SELECTED"
+          echo "Using Simulator: $SIM_NAME ($SIM_ID, state=$SIM_STATE)"
+
+          BOOTED_BY_US=""
+          cleanup() {
+            local status=$?
+            trap - EXIT INT TERM
+            if [ -n "$BOOTED_BY_US" ]; then
+              xcrun simctl shutdown "$BOOTED_BY_US" >/dev/null 2>&1 || true
+            fi
+            exit "$status"
+          }
+          trap cleanup EXIT
+          if [ "$SIM_STATE" != "Booted" ]; then
+            BOOTED_BY_US="$SIM_ID"
+          fi
+
+          xcodebuild test \
+            -scheme ThunderSDK-Package \
+            -destination "id=$SIM_ID" \
+            -derivedDataPath "$RUNNER_TEMP/DerivedData" \
+            -resultBundlePath "$RESULT" \
+            -parallel-testing-enabled NO \
+            -scmProvider system \
+            -skipPackagePluginValidation \
+            -skipMacroValidation \
+            CODE_SIGNING_ALLOWED=NO
+
+          xcrun xcresulttool get test-results summary --path "$RESULT" --compact | \
+            python3 -c '
+          import json, sys
+          s = json.load(sys.stdin)
+          print(json.dumps({k: s.get(k) for k in ("totalTestCount", "passedTests", "failedTests", "skippedTests")}))
+          if (s.get("totalTestCount") or 0) <= 0 or (s.get("failedTests") or 0) != 0:
+              sys.exit("Release test summary check failed")
+          '
+
+  release:
+    name: GitHub Release
+    needs: [check-release, test]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - name: Create immutable tag and GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ needs.check-release.outputs.tag }}
+          SHA: ${{ github.sha }}
+          CREATE_TAG: ${{ needs.check-release.outputs.create_tag }}
+        run: |
+          set -euo pipefail
+          EXISTING=$(gh api "repos/$GITHUB_REPOSITORY/git/matching-refs/tags/$TAG" \
+            --jq ".[] | select(.ref == \"refs/tags/$TAG\") | .object.type + \" \" + .object.sha")
+          if [ -n "$EXISTING" ]; then
+            read -r TYPE OBJECT <<< "$EXISTING"
+            if [ "$TYPE" = "tag" ]; then
+              OBJECT=$(gh api "repos/$GITHUB_REPOSITORY/git/tags/$OBJECT" --jq .object.sha)
+            fi
+            if [ "$OBJECT" != "$SHA" ]; then
+              echo "::error::Tag $TAG already exists at another commit; tags are immutable."
+              exit 1
+            fi
+          fi
+          if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "Release $TAG already exists; nothing to do."
+            exit 0
+          fi
+          ARGS=(--repo "$GITHUB_REPOSITORY" --target "$SHA" --title "$TAG" --generate-notes)
+          # Tag-push runs require the existing tag; master/main merges let `gh` create it at $SHA.
+          if [ "$CREATE_TAG" != "true" ]; then
+            ARGS+=(--verify-tag)
+          fi
+          if [[ "$TAG" == *-* ]]; then
+            ARGS+=(--prerelease)
+          fi
+          gh release create "$TAG" "${ARGS[@]}"

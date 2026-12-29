@@ -7,6 +7,7 @@
 //
 
 import Foundation
+import os
 import QuantumLeapKeychain
 import Security
 
@@ -107,13 +108,14 @@ internal struct CertificateKeychainStore: ConfigurationStoring, Sendable {
 
     private let primary: any KeychainStoring
     private let legacySources: [any LegacyKeychainSource]
+    private let legacyCleanupCompleted: OSAllocatedUnfairLock<Bool> = .init(initialState: false)
 
     init(
         primary: any KeychainStoring,
         synchronized: (any KeychainStoring)? = nil
     ) {
         self.primary = primary
-        self.legacySources = synchronized.map({ [KeychainLegacySource(store: $0)] }) ?? []
+        legacySources = synchronized.map { [KeychainLegacySource(store: $0)] } ?? []
     }
 
     init(
@@ -127,7 +129,9 @@ internal struct CertificateKeychainStore: ConfigurationStoring, Sendable {
     func loadConfiguration() throws -> Configuration? {
         // `data(forKey:)`は`errSecItemNotFound`のときだけ`nil`を返し、ロック時などは`KeychainError`を投げる
         if let data: Data = try primary.data(forKey: Self.identifier) {
-            return try JSONDecoder().decode(Configuration.self, from: data)
+            let configuration: Configuration = try JSONDecoder().decode(Configuration.self, from: data)
+            cleanupLegacySourcesBestEffort()
+            return configuration
         }
         return try migrateLegacyConfiguration()
     }
@@ -147,6 +151,26 @@ internal struct CertificateKeychainStore: ConfigurationStoring, Sendable {
         }
     }
 
+    /// 以前の移行や保存で削除し損ねた旧保存先のコピーをベストエフォートで削除する
+    @discardableResult
+    private func cleanupLegacySourcesBestEffort() -> Bool {
+        if legacyCleanupCompleted.withLock({ $0 }) {
+            return true
+        }
+        var allRemoved = true
+        for source: any LegacyKeychainSource in legacySources {
+            do {
+                try source.remove(Self.identifier)
+            } catch {
+                allRemoved = false
+            }
+        }
+        if allRemoved {
+            legacyCleanupCompleted.withLock { $0 = true }
+        }
+        return allRemoved
+    }
+
     /// 旧形式またはiCloudに保存されていた証明書をこの端末だけの保存先に移す
     private func migrateLegacyConfiguration() throws -> Configuration? {
         for source: any LegacyKeychainSource in legacySources {
@@ -157,9 +181,7 @@ internal struct CertificateKeychainStore: ConfigurationStoring, Sendable {
             let configuration: Configuration = try JSONDecoder().decode(Configuration.self, from: data)
             // 端末側への保存が成功してから移行元を削除する
             try primary.set(data, forKey: Self.identifier)
-            for legacySource: any LegacyKeychainSource in legacySources {
-                try legacySource.remove(Self.identifier)
-            }
+            cleanupLegacySourcesBestEffort()
             return configuration
         }
         return nil

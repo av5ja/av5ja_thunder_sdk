@@ -14,9 +14,9 @@ extension WeaponInfoMain.Key: URLConvertible {
     public var path: String {
         switch self {
         case .RandomGold, .RandomGreen, .Dummy:
-            return "resources/prod/v3/ui_img"
+            "resources/prod/v3/ui_img"
         default:
-            return "resources/prod/v3/weapon_illust"
+            "resources/prod/v3/weapon_illust"
         }
     }
 }
@@ -25,12 +25,12 @@ extension WeaponInfoMain.Id: URLConvertible {
     public var path: String {
         switch self {
         case .RandomGold, .RandomGreen, .Dummy:
-            return "resources/prod/v3/ui_img"
+            "resources/prod/v3/ui_img"
         default:
-            return "resources/prod/v3/weapon_illust"
+            "resources/prod/v3/weapon_illust"
         }
     }
-    
+
     public var assetURL: URL? {
         guard let index: Int = index else {
             return nil

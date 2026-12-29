@@ -7,56 +7,63 @@
 //
 
 import Foundation
+import QuantumLeapLogging
 import UserNotifications
 
-extension UNNotificationResponse {
-    var headers: SP3Headers {
+public extension UNNotificationResponse {
+    internal var headers: SP3Headers {
         guard let headers: String = notification.request.content.userInfo["headers"] as? String,
-            let data = Data(base64Encoded: headers)
+              let data = Data(base64Encoded: headers)
         else {
             return []
         }
-        let decoder: JSONDecoder = .init()
-        // swiftlint:disable:next force_try force_unwrapping
-        return try! decoder.decode(SP3Headers.self, from: data)
+        return decodeHeaders(from: data, field: "headers")
     }
 
-    var body: SP3Headers {
+    internal var body: SP3Headers {
         guard let body: String = notification.request.content.userInfo["body"] as? String,
-            let data = Data(base64Encoded: body)
+              let data = Data(base64Encoded: body)
         else {
             return []
         }
-        let decoder: JSONDecoder = .init()
-        // swiftlint:disable:next force_try force_unwrapping
-        return try! decoder.decode(SP3Headers.self, from: data)
+        return decodeHeaders(from: data, field: "body")
     }
-    
-    public var origin: String? {
+
+    private func decodeHeaders(from data: Data, field: String) -> SP3Headers {
+        let decoder: JSONDecoder = .init()
+        do {
+            return try decoder.decode(SP3Headers.self, from: data)
+        } catch {
+            Logger.error("Failed to decode notification \(field): \(type(of: error)) (\(error.localizedDescription))")
+            return []
+        }
+    }
+
+    var origin: String? {
         headers.origin
     }
-    
-    public var isNoeCountry: String? {
+
+    var isNoeCountry: String? {
         headers.isNoeCountry
     }
-    
-    public var lang: String? {
+
+    var lang: String? {
         headers.lang
     }
 
-    public var userAgent: String? {
+    var userAgent: String? {
         headers.agent
     }
-    
-    public var bulletToken: String? {
+
+    var bulletToken: String? {
         body.bulletToken
     }
-    
-    public var gameWebToken: String? {
+
+    var gameWebToken: String? {
         headers.gameWebToken
     }
-    
-    public var version: String? {
+
+    var version: String? {
         headers.version
     }
 }

@@ -83,7 +83,7 @@ package final class CertificateManager: ObservableObject {
     /// - Returns: 起動の結果。ポートを確保できなかった場合は`MMError.ServerUnavailable`になる
     /// - Throws: 証明書を読み込めなかった場合
     package func launch() throws -> Task<Void, Error> {
-        let task: Task<Void, Error> = server.start(pemString: try load().certificate.pemRepresentation)
+        let task: Task<Void, Error> = try server.start(pemString: load().certificate.pemRepresentation)
         return Task(operation: {
             do {
                 try await task.value

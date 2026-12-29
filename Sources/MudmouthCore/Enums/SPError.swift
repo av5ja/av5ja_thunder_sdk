@@ -55,50 +55,50 @@ public enum SPError: Error, Equatable {
     public var title: String {
         switch self {
         case .Token:
-            return "Token Error"
+            "Token Error"
         case .FileNotFound:
-            return "File Not Found"
+            "File Not Found"
         case .DataNotFound:
-            return "Data Not Found"
+            "Data Not Found"
         case .DecodingFailed:
-            return "Decoding Failed"
+            "Decoding Failed"
         case .EncodingFailed:
-            return "Encoding Failed"
+            "Encoding Failed"
         case .UnsupportedHash:
-            return "Unsupported Hash"
+            "Unsupported Hash"
         case .UnsupportedId:
-            return "Unsupported Id"
+            "Unsupported Id"
         case .RequestTimeout:
-            return "Request Timeout"
-        case .StatusCode(_, let statusCode):
+            "Request Timeout"
+        case let .StatusCode(_, statusCode):
             switch statusCode {
             case 400:
-                return "Bad Request"
+                "Bad Request"
             case 403:
-                return "Forbidden"
+                "Forbidden"
             case 404:
-                return "Not Found"
+                "Not Found"
             case 500:
-                return "Unavailable"
+                "Unavailable"
             case 530:
-                return "Tunnel Error"
+                "Tunnel Error"
             default:
-                return "Unsupported Status"
+                "Unsupported Status"
             }
         case .ResponseValidationFailed:
-            return "Validation Failed"
+            "Validation Failed"
         case .ResponseSerializationFailed:
-            return "Serialization Failed"
+            "Serialization Failed"
         case .SessionTaskFailed:
-            return "Session Task Failed"
+            "Session Task Failed"
         case .Unauthorized:
-            return "Unauthorized"
+            "Unauthorized"
         case .UnknownError:
-            return "Unknown Error"
+            "Unknown Error"
         case .FatalError:
-            return "Fatal Error"
+            "Fatal Error"
         case .InvalidSignature:
-            return "Invalid Signature"
+            "Invalid Signature"
         }
     }
 }
@@ -107,62 +107,62 @@ extension SPError: LocalizedError {
     public var errorDescription: String? {
         switch self {
         case .Token:
-            return nil
-        case .DecodingFailed(let error):
+            nil
+        case let .DecodingFailed(error):
             switch error {
-            case .typeMismatch(_, let context):
-                return context.debugDescription
-            case .valueNotFound(_, let context):
-                return context.debugDescription
-            case .keyNotFound(_, let context):
-                return context.debugDescription
-            case .dataCorrupted(let context):
-                return context.debugDescription
+            case let .typeMismatch(_, context):
+                context.debugDescription
+            case let .valueNotFound(_, context):
+                context.debugDescription
+            case let .keyNotFound(_, context):
+                context.debugDescription
+            case let .dataCorrupted(context):
+                context.debugDescription
             @unknown default:
-                return nil
+                nil
             }
         case .FileNotFound:
-            return nil
+            nil
         case .DataNotFound:
-            return nil
+            nil
         case .StatusCode:
-            return nil
+            nil
         default:
-            return nil
+            nil
         }
     }
 
     public var failureReason: String? {
         switch self {
         case .Token:
-            return nil
-        case .DecodingFailed(let error):
-            return error.failureReason
+            nil
+        case let .DecodingFailed(error):
+            error.failureReason
         case .FileNotFound:
-            return nil
+            nil
         case .DataNotFound:
-            return nil
+            nil
         case .StatusCode:
-            return nil
+            nil
         default:
-            return nil
+            nil
         }
     }
 
     public var recoverySuggestion: String? {
         switch self {
         case .Token:
-            return nil
-        case .DecodingFailed(let error):
-            return error.recoverySuggestion
+            nil
+        case let .DecodingFailed(error):
+            error.recoverySuggestion
         case .FileNotFound:
-            return nil
+            nil
         case .DataNotFound:
-            return nil
+            nil
         case .StatusCode:
-            return nil
+            nil
         default:
-            return nil
+            nil
         }
     }
 }

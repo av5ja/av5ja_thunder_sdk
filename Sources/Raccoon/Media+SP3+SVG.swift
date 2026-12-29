@@ -8,9 +8,9 @@
 
 import Foundation
 
-extension Media.SP3 {
+public extension Media.SP3 {
     // swiftlint:disable:next type_body_length
-    public enum SVG: StaticMedia {
+    enum SVG: StaticMedia {
         public typealias RawValue = String
 
         case Album
@@ -150,135 +150,135 @@ extension Media.SP3 {
         public var rawValue: RawValue {
             switch self {
             case .Album:
-                return "album.svg"
+                "album.svg"
             case .Area:
-                return "area.svg"
+                "area.svg"
             case .Arrow:
-                return "arrow.svg"
+                "arrow.svg"
             case .Asari:
-                return "asari.svg"
+                "asari.svg"
             case .Atama:
-                return "atama.svg"
+                "atama.svg"
             case .Bankara:
-                return "bankara.svg"
+                "bankara.svg"
             case .Battle:
-                return "battle.svg"
+                "battle.svg"
             case .BattleOn:
-                return "battle--on.svg"
+                "battle--on.svg"
             case .BigRun:
-                return "big_run.svg"
+                "big_run.svg"
             case .Boss:
-                return "boss.svg"
+                "boss.svg"
             case .Buki:
-                return "buki.svg"
+                "buki.svg"
             case .Catalog:
-                return "catalog.svg"
+                "catalog.svg"
             case .Challenge:
-                return "challenge.svg"
+                "challenge.svg"
             case .Coop:
-                return "coop.svg"
+                "coop.svg"
             case .CoopOn:
-                return "coop--on.svg"
+                "coop--on.svg"
             case .Event:
-                return "event.svg"
+                "event.svg"
             case .Fest:
-                return "fest.svg"
+                "fest.svg"
             case .Fuku:
-                return "fuku.svg"
+                "fuku.svg"
             case .Gesotown:
-                return "gesotown.svg"
+                "gesotown.svg"
             case .GesotownCoin:
-                return "gesotown-coin.svg"
+                "gesotown-coin.svg"
             case .GesotownItemBg:
-                return "gesotown-item-bg.svg"
+                "gesotown-item-bg.svg"
             case .GoldIkura:
-                return "gold-ikura.svg"
+                "gold-ikura.svg"
             case .HelpedOcto:
-                return "helped-octo.svg"
+                "helped-octo.svg"
             case .HelpedSquid:
-                return "helped-squid.svg"
+                "helped-squid.svg"
             case .Hero:
-                return "hero.svg"
+                "hero.svg"
             case .Himedrone:
-                return "himeDrone.svg"
+                "himeDrone.svg"
             case .History:
-                return "history.svg"
+                "history.svg"
             case .Hoko:
-                return "hoko.svg"
+                "hoko.svg"
             case .HolpenOcto:
-                return "holpen-octo.svg"
+                "holpen-octo.svg"
             case .HolpenSquid:
-                return "holpen-squid.svg"
+                "holpen-squid.svg"
             case .Home:
-                return "home.svg"
+                "home.svg"
             case .HomeOn:
-                return "home--on.svg"
+                "home--on.svg"
             case .IcCrown:
-                return "ic_crown.svg"
+                "ic_crown.svg"
             case .Ikura:
-                return "ikura.svg"
+                "ikura.svg"
             case .Ink00:
-                return "ink_00.svg"
+                "ink_00.svg"
             case .Islocked:
-                return "isLocked.svg"
+                "isLocked.svg"
             case .Isvcenabled:
-                return "isVcEnabled.svg"
+                "isVcEnabled.svg"
             case .Kutsu:
-                return "kutsu.svg"
+                "kutsu.svg"
             case .Mask:
-                return "mask.svg"
+                "mask.svg"
             case .Memory:
-                return "memory.svg"
+                "memory.svg"
             case .NewRoute:
-                return "new-route.svg"
+                "new-route.svg"
             case .Private:
-                return "private.svg"
+                "private.svg"
             case .Qr:
-                return "qr.svg"
+                "qr.svg"
             case .QrCodeIcon:
-                return "qr-code-icon.svg"
+                "qr-code-icon.svg"
             case .Regular:
-                return "regular.svg"
+                "regular.svg"
             case .RightStick:
-                return "right_stick.svg"
+                "right_stick.svg"
             case .RoomCreator:
-                return "room-creator.svg"
+                "room-creator.svg"
             case .Schedule:
-                return "schedule.svg"
+                "schedule.svg"
             case .ScheduleOn:
-                return "schedule--on.svg"
+                "schedule--on.svg"
             case .Settings:
-                return "settings.svg"
+                "settings.svg"
             case .SideOrder:
-                return "side-order.svg"
+                "side-order.svg"
             case .Stage:
-                return "stage.svg"
+                "stage.svg"
             case .TapeGray:
-                return "tape_gray.svg"
+                "tape_gray.svg"
             case .TapeSub:
-                return "tape_sub.svg"
+                "tape_sub.svg"
             case .TeamContest:
-                return "team_contest.svg"
+                "team_contest.svg"
             case .TitleBg:
-                return "title_bg.svg"
+                "title_bg.svg"
             case .Tri:
-                return "tri.svg"
+                "tri.svg"
             case .Wave:
-                return "wave.svg"
+                "wave.svg"
             case .WaveBg:
-                return "wave-bg.svg"
+                "wave-bg.svg"
             case .Work:
-                return "work.svg"
+                "work.svg"
             case .X:
-                return "x.svg"
+                "x.svg"
             case .XCrown:
-                return "x_crown.svg"
+                "x_crown.svg"
             case .Xranking:
-                return "xranking.svg"
+                "xranking.svg"
             case .XrankingTitleIcon:
-                return "xranking-title-icon.svg"
+                "xranking-title-icon.svg"
             case .Yagura:
-                return "yagura.svg"
+                "yagura.svg"
             }
         }
     }

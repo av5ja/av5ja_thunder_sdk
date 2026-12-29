@@ -12,23 +12,23 @@ import Foundation
 
 public protocol UndefinedRawRepresentable: RawRepresentable, CaseIterable, Comparable, Hashable, Codable, Identifiable, Equatable where RawValue: Hashable, AllCases.Index == Int {
     static func Undefined(_ value: RawValue) -> Self
-    
+
     var id: RawValue { get }
     var index: Self.AllCases.Index? { get }
 }
 
-extension UndefinedRawRepresentable {
-    public var id: RawValue { rawValue }
-    
-    public init(rawValue: RawValue) {
+public extension UndefinedRawRepresentable {
+    var id: RawValue { rawValue }
+
+    init(rawValue: RawValue) {
         self = CaseLookupTable<Self>.shared[rawValue]?.value ?? .Undefined(rawValue)
     }
-    
-    public static func == (lhs: Self, rhs: Self) -> Bool {
+
+    static func == (lhs: Self, rhs: Self) -> Bool {
         lhs.rawValue == rhs.rawValue
     }
-    
-    public var index: Self.AllCases.Index? {
+
+    var index: Self.AllCases.Index? {
         CaseLookupTable<Self>.shared[rawValue]?.index
     }
 }

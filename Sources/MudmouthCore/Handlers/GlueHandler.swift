@@ -68,7 +68,7 @@ internal final class GlueHandler: ChannelDuplexHandler {
     }
 
     func read(context: ChannelHandlerContext) {
-        if let partner = partner, partner.partnerWritable {
+        if let partner, partner.partnerWritable {
             context.read()
         } else {
             pendingRead = true

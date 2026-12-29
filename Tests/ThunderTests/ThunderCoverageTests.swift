@@ -78,7 +78,7 @@ internal final class ThunderCoverageTests: XCTestCase {
         line: UInt = #line
     ) {
         XCTAssertFalse(values.isEmpty, name, file: file, line: line)
-        let duplicates: [Value] = Dictionary(grouping: values, by: { $0 }).filter({ $0.value.count > 1 }).map(\.key)
+        let duplicates: [Value] = Dictionary(grouping: values, by: { $0 }).filter { $0.value.count > 1 }.map(\.key)
         XCTAssertTrue(duplicates.isEmpty, "\(name) has duplicated rawValue: \(duplicates)", file: file, line: line)
     }
 

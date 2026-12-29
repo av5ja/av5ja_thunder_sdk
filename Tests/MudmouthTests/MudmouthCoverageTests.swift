@@ -9,11 +9,10 @@
 import CryptoKit
 import Foundation
 import Gzip
+@testable import MudmouthCore
 import NIO
 import NIOHTTP1
 import XCTest
-
-@testable import MudmouthCore
 
 private let tokenHost: String = "api.lp1.av5ja.srv.nintendo.net"
 
@@ -40,7 +39,7 @@ internal final class MudmouthCoverageTests: XCTestCase {
         try channel.writeInbound(HTTPServerRequestPart.head(.init(version: .http1_1, method: .CONNECT, uri: uri)))
         try channel.writeInbound(HTTPServerRequestPart.end(nil))
         let part: HTTPServerResponsePart = try XCTUnwrap(try channel.readOutbound(as: HTTPServerResponsePart.self))
-        guard case .head(let head) = part
+        guard case let .head(head) = part
         else {
             throw ChannelError.inappropriateOperationForState
         }
@@ -109,9 +108,9 @@ internal extension MudmouthCoverageTests {
         let fingerprint: String = configuration.fingerprint
         let octets: [Substring] = fingerprint.split(separator: ":", omittingEmptySubsequences: false)
         XCTAssertEqual(octets.count, SHA256.byteCount)
-        XCTAssertTrue(octets.allSatisfy({ $0.count == 2 && $0.allSatisfy({ "0123456789ABCDEF".contains($0) }) }), fingerprint)
+        XCTAssertTrue(octets.allSatisfy { $0.count == 2 && $0.allSatisfy { "0123456789ABCDEF".contains($0) } }, fingerprint)
         let digest: [UInt8] = .init(SHA256.hash(data: configuration.certificate.derRepresentation))
-        XCTAssertEqual(octets.compactMap({ UInt8($0, radix: 16) }), digest)
+        XCTAssertEqual(octets.compactMap { UInt8($0, radix: 16) }, digest)
         XCTAssertEqual(configuration.fingerprint, fingerprint)
         XCTAssertNotEqual(Configuration.default.fingerprint, fingerprint)
     }
@@ -189,7 +188,7 @@ internal extension MudmouthCoverageTests {
 internal extension MudmouthCoverageTests {
     func testBodyAssemblesManyChunks() throws {
         let json: Data = .init(#"{"bulletToken":"token","lang":"ja-JP","is_noe_country":"false"}"#.utf8)
-        let payloads: [Data] = [json, try json.gzipped()]
+        let payloads: [Data] = try [json, json.gzipped()]
         for data: Data in payloads {
             for size: Int in [1, 3, 7] {
                 let request: HTTP.Request = makeRequest()
@@ -205,7 +204,7 @@ internal extension MudmouthCoverageTests {
     }
 
     func testCorruptGzipBodyYieldsNothing() throws {
-        let valid: [UInt8] = .init(try Data(#"{"bulletToken":"token"}"#.utf8).gzipped())
+        let valid: [UInt8] = try .init(Data(#"{"bulletToken":"token"}"#.utf8).gzipped())
         // 末尾8バイトはCRC32と展開後のサイズ
         var badChecksum: [UInt8] = valid
         badChecksum[badChecksum.count - 8] ^= 0xFF
@@ -235,7 +234,7 @@ internal extension MudmouthCoverageTests {
     func testRepeatedBodyAccessIsConsistent() throws {
         let request: HTTP.Request = makeRequest()
         XCTAssertTrue(request.body.isEmpty)
-        request.add(.init(bytes: try Data(#"{"bulletToken":"token","lang":"ja-JP","unknown":"x"}"#.utf8).gzipped()))
+        try request.add(.init(bytes: Data(#"{"bulletToken":"token","lang":"ja-JP","unknown":"x"}"#.utf8).gzipped()))
         let first: SP3Headers = request.body
         let second: SP3Headers = request.body
         XCTAssertEqual(first.map(\.key), second.map(\.key))
@@ -289,7 +288,7 @@ internal extension MudmouthCoverageTests {
     }
 
     func testGameWebTokenIsExtractedFromCookies() {
-        let expected: String = "eyJ0.eyJz-_1.sig_-2"
+        let expected = "eyJ0.eyJz-_1.sig_-2"
         let cookies: [String] = [
             "_gtoken=\(expected)",
             "_gtoken=\(expected); _dnt=1",
@@ -310,7 +309,7 @@ internal extension MudmouthCoverageTests {
     }
 
     func testGameWebTokenIsExtractedAfterNonASCIICookies() {
-        let expected: String = "eyJ0.eyJz-_1.sig_-2"
+        let expected = "eyJ0.eyJz-_1.sig_-2"
         let cookies: [String] = ["name=イカ🦑🎮👨‍👩‍👧‍👦; _gtoken=\(expected)", "note=テスト🍣🎯; lang=日本語; _gtoken=\(expected); tail=末尾"]
         for cookie: String in cookies {
             XCTAssertEqual(parse([("Cookie", cookie)]).gameWebToken, expected, cookie)

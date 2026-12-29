@@ -25,7 +25,7 @@ private enum RegularExpressionCache {
         guard let expression = try? NSRegularExpression(pattern: pattern) else {
             return nil
         }
-        expressions.withLock({ $0[pattern] = expression })
+        expressions.withLock { $0[pattern] = expression }
         return expression
     }
 }
@@ -45,12 +45,12 @@ extension String {
         else {
             return []
         }
-        return group.compactMap({ index in
+        return group.compactMap { index in
             guard (0 ..< match.numberOfRanges).contains(index) else {
                 return nil
             }
             return substring(in: match.range(at: index))
-        })
+        }
     }
 
     /// 正規表現でマッチングし、合致した文字列を全て返す
@@ -58,7 +58,7 @@ extension String {
         guard let regex: NSRegularExpression = RegularExpressionCache.expression(for: pattern) else {
             return []
         }
-        return regex.matches(in: self, range: utf16Range).compactMap({ substring(in: $0.range) })
+        return regex.matches(in: self, range: utf16Range).compactMap { substring(in: $0.range) }
     }
 
     /// NSRangeはUTF-16単位なので`count`ではなく`utf16.count`を使う
@@ -75,8 +75,8 @@ extension String {
 
     var pascalCase: String {
         if let first: String = components(separatedBy: ".").first {
-            return first.components(separatedBy: CharacterSet(charactersIn: "-_")).map({ $0.capitalized }).joined()
+            return first.components(separatedBy: CharacterSet(charactersIn: "-_")).map(\.capitalized).joined()
         }
-        return components(separatedBy: CharacterSet(charactersIn: "-_")).map({ $0.capitalized }).joined()
+        return components(separatedBy: CharacterSet(charactersIn: "-_")).map(\.capitalized).joined()
     }
 }

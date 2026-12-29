@@ -10,11 +10,11 @@
 
 import Foundation
 
-extension CoopStage {
+public extension CoopStage {
     // swiftlint:disable:next type_name
-    public enum Id: UndefinedRawRepresentable, HashKey {
+    enum Id: UndefinedRawRepresentable, HashKey {
         public typealias RawValue = Int
-        
+
         public static let allCases: [CoopStage.Id] = [
             .Carousel,
             .District,
@@ -33,11 +33,11 @@ extension CoopStage {
             .Upland,
             .Manbou,
         ]
-        
+
         public var isBigRun: Bool {
             rawValue >= 100
         }
-        
+
         public static let regular: [CoopStage.Id] = [
             .Shakedent,
             .Shakehighway,
@@ -47,7 +47,7 @@ extension CoopStage {
             .Shakespiral,
             .Shakeup,
         ]
-        
+
         public static let bigRun: [CoopStage.Id] = [
             .Carousel,
             .District,
@@ -59,46 +59,46 @@ extension CoopStage {
             .Upland,
             .Manbou,
         ]
-        
+
         public var rawValue: RawValue {
             switch self {
             case .Carousel:
-                return 100
+                100
             case .District:
-                return 106
+                106
             case .Factory:
-                return 104
+                104
             case .Section:
-                return 105
+                105
             case .Manbou:
-                return 107
+                107
             case .Shakedent:
-                return 7
+                7
             case .Shakehighway:
-                return 8
+                8
             case .Shakelift:
-                return 4
+                4
             case .Shakerail:
-                return 9
+                9
             case .Shakeship:
-                return 6
+                6
             case .Shakespiral:
-                return 2
+                2
             case .Shakeup:
-                return 1
+                1
             case .Temple:
-                return 103
+                103
             case .Tutorial:
-                return 0
+                0
             case .Unknown:
-                return -999
+                -999
             case .Upland:
-                return 102
-            case .Undefined(let rawValue):
-                return rawValue
+                102
+            case let .Undefined(rawValue):
+                rawValue
             }
         }
-        
+
         case Carousel
         case District
         case Factory

@@ -2,21 +2,27 @@
 //  Connect.swift
 //  Mudmouth
 //
-//  Created by devonly on 2022/11/26.
+//  Created by tkgstrator on 2022/11/26.
 //  Copyright © 2023 Magi, Corporation. All rights reserved.
 //
 
 import NetworkExtension
-import OSLog
+import QuantumLeapLogging
+import QuantumLeapUI
 import SwiftUI
-import AlertKit
-import Thunder
 
 public struct Connect: View {
     @StateObject private var manager: RequestManager = .init()
     @State private var status: NEVPNStatus = .invalid
     // swiftlint:disable:next attributes
     @Environment(\.scenePhase) private var scenePhase
+    // swiftlint:disable:next attributes
+    @Environment(\.toastCenter) private var inheritedToastCenter
+    @StateObject private var localToastCenter: ToastCenter = .init()
+
+    private var toastCenter: ToastCenter {
+        inheritedToastCenter ?? localToastCenter
+    }
     
     public init() {}
 
@@ -28,7 +34,7 @@ public struct Connect: View {
                     do {
                         try await manager.startVPNTunnel()
                     } catch (let error) {
-                        AlertKitAPI.present(title: LocalizedType.ErrorError.description, subtitle: error.localizedDescription, icon: .error, style: .iOS17AppleMusic, haptic: .error)
+                        toastCenter.showError(error)
                     }
                 case .connecting, .disconnecting, .reasserting:
                     break
@@ -48,6 +54,7 @@ public struct Connect: View {
                 status = object.status
             }
         })
+        .toastOverlayIfNeeded(localToastCenter)
     }
 }
 

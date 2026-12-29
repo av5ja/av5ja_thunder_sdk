@@ -2,7 +2,7 @@
 //  CoopResultQuery.swift
 //  Thunder
 //
-//  Created by devonly on 2023/09/05.
+//  Created by tkgstrator on 2023/09/05.
 //  Copyright © 2023 Magi, Corporation. All rights reserved.
 //
 //  Generated automatically by SplatNet3Gen, do not edit.
@@ -10,9 +10,11 @@
 
 import Alamofire
 import Foundation
+import Mudmouth
 
 public final class CoopResultQuery: URLRequestConvertible {
     public typealias ResponseType = Response
+
     public let histories: [CoopResultQuery.CoopHistory<Data>]
     
     public init(histories: [CoopResultQuery.CoopHistory<Data>]) {
@@ -33,31 +35,34 @@ public final class CoopResultQuery: URLRequestConvertible {
         var request: URLRequest = .init(url: url)
         request.method = .post
         request.timeoutInterval = TimeInterval(10)
+        request.headers.update(.contentType("application/json"))
+        // 不正なデータを黙って捨てるとリザルトが欠損するので、変換できなければエラーにする
         let parameters: [String: Any] = [
-            "histories": histories.map({ history in
+            "histories": try histories.map({ history in
                 [
-                    "schedule": history.schedule.dictionaryObject,
-                    "results": history.results.compactMap(\.dictionaryObject),
-                ]
+                    "schedule": try history.schedule.dictionaryObject(),
+                    "results": try history.results.map({ try $0.dictionaryObject() }),
+                ] as [String: Any]
             }),
         ]
-        return try JSONEncoding.default.encode(request, with: parameters)
+        request.httpBody = try JSONSerialization.data(withJSONObject: parameters)
+        return request
     }
 }
 
 fileprivate extension CoopScheduleQuery.Schedule {
-    var dictionaryObject: [String: Any]? {
+    func dictionaryObject() throws -> [String: Any] {
         let encoder: JSONEncoder = .init()
         encoder.dateEncodingStrategy = .iso8601
-        guard let data: Data = try? encoder.encode(self) else {
-            return nil
-        }
-        return try? JSONSerialization.jsonObject(with: data) as? [String: Any]
+        return try encoder.encode(self).dictionaryObject()
     }
 }
 
 fileprivate extension Data {
-    var dictionaryObject: [String: Any]? {
-        try? JSONSerialization.jsonObject(with: self) as? [String: Any]
+    func dictionaryObject() throws -> [String: Any] {
+        guard let object: [String: Any] = try? JSONSerialization.jsonObject(with: self) as? [String: Any] else {
+            throw SPError.EncodingFailed
+        }
+        return object
     }
 }

@@ -22,7 +22,7 @@ extension WeaponInfoSpecial.Id: URLConvertible {
     }
     
     public var assetURL: URL? {
-        guard let index: Int = WeaponInfoSpecial.Id.allCases.firstIndex(of: self) else {
+        guard let index: Int = index else {
             return WeaponInfoSpecial.Key.RandomGreen.assetURL
         }
         return WeaponInfoSpecial.Key.allCases[index].assetURL

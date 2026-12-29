@@ -2,28 +2,20 @@
 //  RequestManager.swift
 //  Mudmouth
 //
-//  Created by devonly on 2022/11/26.
+//  Created by tkgstrator on 2022/11/26.
 //  Copyright © 2023 Magi, Corporation. All rights reserved.
 //
 
-import DequeModule
 import Foundation
 import NetworkExtension
-import NIOCore
-import NIOHTTP1
-import NIOPosix
-import NIOSSL
-import OSLog
-import SwiftUI
 import UserNotifications
+#if canImport(UIKit)
+import UIKit
+#endif
 
 internal final class RequestManager: CertificateManager {
     // swiftlint:disable:next force_unwrapping
     private let bundleIdentifier: String = "\(Bundle.main.bundleIdentifier!).packetTunnel"
-    
-    override init() {
-        super.init()
-    }
     
     @MainActor
     func saveToPreferences() async throws {
@@ -65,13 +57,15 @@ internal final class RequestManager: CertificateManager {
         let encoder: JSONEncoder = .init()
         provider.isEnabled = true
         try await provider.saveToPreferences()
-        let certificate = configuration.generate()
-        let data: Data = try encoder.encode(configuration.generate())
+        // VPN側にはルート証明書の秘密鍵を渡さず、署名したサーバー証明書だけを渡す
+        let data: Data = try encoder.encode(try load().generate())
         try provider.connection.startVPNTunnel(options: [
             NEVPNConnectionStartOptionPassword: data as NSObject
         ])
+        #if canImport(UIKit)
         UINotificationFeedbackGenerator().notificationOccurred(.success)
         await UIApplication.shared.open(.init(unsafeString: "com.nintendo.znca://znca/game/4834290508791808"))
+        #endif
     }
 
     /// VPNサーバー停止
@@ -82,7 +76,9 @@ internal final class RequestManager: CertificateManager {
             throw MMError.NotFound
         }
         provider.connection.stopVPNTunnel()
+        #if canImport(UIKit)
         UINotificationFeedbackGenerator().notificationOccurred(.warning)
+        #endif
     }
 
     private func requestAuthorization() async throws -> Bool {

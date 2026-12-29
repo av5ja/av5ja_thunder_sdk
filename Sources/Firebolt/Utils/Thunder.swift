@@ -2,15 +2,18 @@
 //  Thunder.swift
 //  Firebolt
 //
-//  Created by devonly on 2021/07/03.
+//  Created by tkgstrator on 2021/07/03.
 //  Copyright © 2021 Magi, Corporation. All rights reserved.
 //
 
 import Foundation
 
 public enum Thunder {
-    // swiftlint:disable:next force_cast
-    static let bundleShortVersion: String = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as! String
-    // swiftlint:disable:next force_cast
-    static let bundleVersion: String = Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as! String
+    static let bundleShortVersion: String = infoValue(forKey: "CFBundleShortVersionString")
+    static let bundleVersion: String = infoValue(forKey: "CFBundleVersion")
+
+    /// Info.plistを持たない実行環境(テストやCLI)でもクラッシュしないようにする
+    private static func infoValue(forKey key: String) -> String {
+        Bundle.main.object(forInfoDictionaryKey: key) as? String ?? "0"
+    }
 }

@@ -2,7 +2,7 @@
 //  CoopStage+Id.swift
 //  Thunder
 //
-//  Created by devonly on 2024/05/05.
+//  Created by tkgstrator on 2024/05/05.
 //  Copyright © 2024 Magi, Corporation. All rights reserved.
 //
 //  Generated automatically by SplatNet3Gen, do not edit.
@@ -15,26 +15,24 @@ extension CoopStage {
     public enum Id: UndefinedRawRepresentable, HashKey {
         public typealias RawValue = Int
         
-        public static var allCases: [CoopStage.Id] {
-            [
-                .Carousel,
-                .District,
-                .Factory,
-                .Section,
-                .Shakedent,
-                .Shakehighway,
-                .Shakelift,
-                .Shakerail,
-                .Shakeship,
-                .Shakespiral,
-                .Shakeup,
-                .Temple,
-                .Tutorial,
-                .Unknown,
-                .Upland,
-                .Manbou
-            ]
-        }
+        public static let allCases: [CoopStage.Id] = [
+            .Carousel,
+            .District,
+            .Factory,
+            .Section,
+            .Shakedent,
+            .Shakehighway,
+            .Shakelift,
+            .Shakerail,
+            .Shakeship,
+            .Shakespiral,
+            .Shakeup,
+            .Temple,
+            .Tutorial,
+            .Unknown,
+            .Upland,
+            .Manbou,
+        ]
         
         public var isBigRun: Bool {
             rawValue >= 100

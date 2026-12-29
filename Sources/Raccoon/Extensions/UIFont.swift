@@ -2,13 +2,15 @@
 //  UIFont.swift
 //  Raccoon
 //
-//  Created by devonly on 2023/12/30
+//  Created by tkgstrator on 2023/12/30
 //  Copyright © 2023 Magi Corporation. All rights reserved.
 //
 
+#if canImport(UIKit)
 import Foundation
-import OSLog
-import SwiftUI
+import os
+import QuantumLeapLogging
+import Thunder
 import UIKit
 
 extension UIFont {
@@ -16,64 +18,65 @@ extension UIFont {
         case Splatfont1 = "fonts/bundled/ab3ec448c2439eaed33fcf7f31b70b33.woff2"
         case Splatfont2 = "fonts/bundled/da3c7139972a0e4e47dd8de4cacea984.woff2"
         
-        var cascadeList: [UIFontDescriptor] {
-            fontPaths.compactMap({ fontPath in
-                guard let documentURL: URL = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask).first,
-                      let array: CFArray = CTFontManagerCreateFontDescriptorsFromURL(documentURL.appendingPathComponent(fontPath) as CFURL),
-                      let fonts: [CTFontDescriptor] = array as? [CTFontDescriptor],
-                      let font: CTFontDescriptor = fonts.first
-                else {
-                    Logger.error("Could not find \(rawValue) in document directory.")
-                    return nil
-                }
-                return font as UIFontDescriptor
-            })
+        /// 解決済みのディスクリプタ。`nil`はまだダウンロードされていないことを表す
+        ///
+        /// 描画のたびにファイルを読み込まないよう、`reload()`が呼ばれるまで結果を保持する
+        private static let cache: OSAllocatedUnfairLock<[SPFontType: UIFontDescriptor?]> = .init(uncheckedState: [:])
+        
+        /// 保持している結果を破棄し、次回の利用時にファイルから読み込み直す
+        static func reload() {
+            cache.withLock({ $0.removeAll() })
         }
         
+        /// 欠けている文字を補うために使うフォント
         var fontPaths: [String] {
             switch self {
             case .Splatfont1:
                 return [
-                    "/fonts/bundled/ab3ec448c2439eaed33fcf7f31b70b33.woff2",
-                    "/fonts/bundled/0e12b13c359d4803021dc4e17cecc311.woff2",
+                    "fonts/bundled/ab3ec448c2439eaed33fcf7f31b70b33.woff2",
+                    "fonts/bundled/0e12b13c359d4803021dc4e17cecc311.woff2",
                 ]
             case .Splatfont2:
                 return [
-                    "/fonts/bundled/da3c7139972a0e4e47dd8de4cacea984.woff2",
-                    "/fonts/bundled/eb82d017016045bf998cade4dac1ec22.woff2",
+                    "fonts/bundled/da3c7139972a0e4e47dd8de4cacea984.woff2",
+                    "fonts/bundled/eb82d017016045bf998cade4dac1ec22.woff2",
                 ]
             }
         }
         
-        var descriptor: UIFontDescriptor {
-            guard let documentURL: URL = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask).first,
-                  let array: CFArray = CTFontManagerCreateFontDescriptorsFromURL(documentURL.appendingPathComponent(rawValue) as CFURL),
-                  let fonts: [CTFontDescriptor] = array as? [CTFontDescriptor],
-                  let font: CTFontDescriptor = fonts.first
-            else {
-                Logger.error("Could not find \(rawValue) in document directory.")
-                return .init()
+        /// フォントがまだダウンロードされていない場合は`nil`
+        var cachedDescriptor: UIFontDescriptor? {
+            Self.cache.withLockUnchecked({ cache in
+                if let descriptor = cache[self] {
+                    return descriptor
+                }
+                let descriptor: UIFontDescriptor? = loadDescriptor()
+                cache.updateValue(descriptor, forKey: self)
+                return descriptor
+            })
+        }
+        
+        private func loadDescriptor() -> UIFontDescriptor? {
+            guard let descriptor: UIFontDescriptor = Self.loadDescriptor(path: rawValue) else {
+                return nil
             }
-            return (font as UIFontDescriptor)
-                .addingAttributes([UIFontDescriptor.AttributeName.cascadeList: cascadeList])
+            return descriptor
+                .addingAttributes([UIFontDescriptor.AttributeName.cascadeList: fontPaths.compactMap({ Self.loadDescriptor(path: $0) })])
                 .addingAttributes([UIFontDescriptor.AttributeName.matrix: CGAffineTransform(scaleX: 1.0, y: 1.0)])
         }
-    }
-    
-    static let SP1: UIFontDescriptor = {
-        SPFontType.Splatfont1.descriptor
-    }()
-    
-    static let SP2: UIFontDescriptor = {
-        SPFontType.Splatfont2.descriptor
-    }()
-    
-    public convenience init(_ type: SPFontType, size: CGFloat) {
-        switch type {
-        case .Splatfont1:
-            self.init(descriptor: UIFont.SP1, size: size)
-        case .Splatfont2:
-            self.init(descriptor: UIFont.SP2, size: size)
+        
+        private static func loadDescriptor(path: String) -> UIFontDescriptor? {
+            let url: URL = AssetCache.directory.appendingPathComponent(path, isDirectory: false)
+            guard let descriptor: CTFontDescriptor = (url as CFURL).descriptor else {
+                Logger.warning("Could not find \(path) in the asset cache.")
+                return nil
+            }
+            return descriptor as UIFontDescriptor
         }
     }
+    
+    public convenience init(_ type: SPFontType, size: CGFloat) {
+        self.init(descriptor: type.cachedDescriptor ?? .init(), size: size)
+    }
 }
+#endif

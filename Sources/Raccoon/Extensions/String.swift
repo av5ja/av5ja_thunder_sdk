@@ -2,7 +2,7 @@
 //  String.swift
 //  Raccoon
 //
-//  Created by devonly on 2023/12/30
+//  Created by tkgstrator on 2023/12/30
 //  Copyright © 2023 Magi Corporation. All rights reserved.
 //
 
@@ -17,7 +17,7 @@ extension String {
         guard let regex = try? NSRegularExpression(pattern: pattern) else {
             return []
         }
-        guard let matches = regex.firstMatch(in: self, range: NSRange(location: 0, length: count)) else {
+        guard let matches = regex.firstMatch(in: self, range: NSRange(startIndex..., in: self)) else {
             return []
         }
         return group.map { group -> String in
@@ -30,7 +30,7 @@ extension String {
         guard let regex = try? NSRegularExpression(pattern: pattern) else {
             return []
         }
-        let matches: [NSTextCheckingResult] = regex.matches(in: self, range: NSRange(location: 0, length: count))
+        let matches: [NSTextCheckingResult] = regex.matches(in: self, range: NSRange(startIndex..., in: self))
         return matches.map { match in
             // swiftlint:disable:next legacy_objc_type
             (self as NSString).substring(with: match.range)

@@ -2,72 +2,99 @@
 //  Firebolt.swift
 //  Firebolt
 //
-//  Created by devonly on 2021/11/20.
+//  Created by tkgstrator on 2021/11/20.
 //  Copyright © 2021 Magi, Corporation. All rights reserved.
 //
 
 import Alamofire
 import Foundation
-import KeychainAccess
 import Mudmouth
+import QuantumLeapLogging
 import UserNotifications
-import SwiftyLogger
 
-open class Firebolt: Session {
-    private let keychain: Keychain = .init()
+/// SplatNet3とSalmon Statsのクライアント
+///
+/// `@unchecked Sendable`: 格納プロパティは全て`let`か、`credentialLock`で保護された`authentication`のみ
+open class Firebolt: Session, @unchecked Sendable {
+    /// 認証情報の保存先と、セッション内で共有するインターセプター
+    private struct Authentication {
+        let store: any CredentialStore
+        let interceptor: AuthenticationInterceptor<CredentialAuthenticator>
+
+        init(store: any CredentialStore) {
+            self.store = store
+            self.interceptor = .init(authenticator: CredentialAuthenticator(store: store))
+        }
+    }
+
+    /// SplatNet3への最大同時リクエスト数
+    internal static let maxConcurrentRequests: Int = 6
+
     internal let encoder: JSONEncoder = .init()
     internal let decoder: JSONDecoder = .init(dateDecodingStrategy: .atom)
-    
-    private var credential: UserInfo? {
-        get {
-            try? keychain.get()
-        }
-        set {
-            try? keychain.set(newValue)
-        }
-    }
-    
-    private var authenticator: AuthenticationInterceptor<Firebolt>? {
-        AuthenticationInterceptor(authenticator: self, credential: credential)
+    private let credentialLock: NSLock = .init()
+    private var authentication: Authentication = .init(store: KeychainCredentialStore())
+
+    internal convenience init(configuration: URLSessionConfiguration, store: any CredentialStore) {
+        self.init(configuration: configuration)
+        credentialLock.withLock({ authentication = .init(store: store) })
     }
 
-    /// SplatNet3
-    /// - Parameter req: <#req description#>
-    /// - Returns: <#description#>
-    private func fetch<T: RequestType>(_ request: T) async throws -> Data {
-        let result = await self.request(request, interceptor: authenticator)
-            .cURLDescription(calling: { request in
-                SwiftyLogger.debug(request)
-//                #if targetEnvironment(simulator)
-//                SwiftyLogger.debug(request)
-//                #endif
+    /// 保存されている認証情報を反映した共有インターセプターを返す
+    ///
+    /// 認証情報を設定するとインターセプターの更新状態がリセットされるので、変化があったときだけ設定する
+    internal func authenticationInterceptor() throws -> AuthenticationInterceptor<CredentialAuthenticator> {
+        try credentialLock.withLock({
+            let interceptor = authentication.interceptor
+            let current: UserInfo? = interceptor.credential
+            let stored: UserInfo? = try authentication.store.load()
+            if current?.bulletToken.token != stored?.bulletToken.token
+                || current?.gameWebToken.rawValue != stored?.gameWebToken.rawValue
+                || current?.version != stored?.version
+                || current?.userAgent != stored?.userAgent
+                || current?.requiresRefresh != stored?.requiresRefresh {
+                interceptor.credential = stored
+            }
+            return interceptor
+        })
+    }
+
+    /// ステータスコードを検証してからレスポンスを返す
+    private func send(_ request: any URLRequestConvertible, interceptor: (any RequestInterceptor)? = nil) async throws -> Data {
+        try Task.checkCancellation()
+        let response = await self.request(request, interceptor: interceptor)
+            .validate(statusCode: 200..<300)
+            .onURLRequestCreation(perform: { request in
+                // ヘッダーには認証情報が含まれるのでメソッドとパスだけを出力する
+                Logger.debug("\(request.httpMethod ?? "") \(request.url?.path ?? "")")
             })
             .serializingData(automaticallyCancelling: true)
             .response
-            .result
-        switch result {
-        case .success(let success):
-            return success
-        case .failure(let failure):
-            throw SPError.Unauthorized
+        switch response.result {
+        case .success(let data):
+            return data
+        case .failure(let error):
+            throw SPError.map(error, response: response.response)
         }
+    }
+
+    private func decode<T: Decodable>(_ type: T.Type, from data: Data) throws -> T {
+        do {
+            return try decoder.decode(type, from: data)
+        } catch {
+            throw SPError.map(error, response: nil)
+        }
+    }
+
+    /// SplatNet3
+    internal func fetch<T: RequestType>(_ request: T) async throws -> Data {
+        try await send(request, interceptor: authenticationInterceptor())
     }
    
     /// Cloudflare Workers
-    /// - Parameter req: <#req description#>
-    /// - Returns: <#description#>
-    private func dispatch<T: DispatchType>(_ request: T) async throws -> T.ResponseType {
+    internal func dispatch<T: DispatchType>(_ request: T) async throws -> T.ResponseType {
         let data: Data = try await fetch(request)
-        let result = try await self.request(request.asURLRequest(data: data))
-            .serializingDecodable(T.ResponseType.self, decoder: decoder)
-            .response
-            .result
-        switch result {
-        case .success(let success):
-            return success
-        case .failure(let failure):
-            throw SPError.Unauthorized
-        }
+        return try decode(T.ResponseType.self, from: await send(request.asURLRequest(data: data)))
     }
    
     /// <#Description#>
@@ -98,92 +125,51 @@ open class Firebolt: Session {
     /// <#Description#>
     /// - Returns: <#description#>
     open func getCoopSchedules() async throws -> CoopScheduleQuery.Response {
-        try await request(CoopScheduleQuery())
-            .serializingDecodable(CoopScheduleQuery.Response.self, decoder: decoder)
-            .value
+        try decode(CoopScheduleQuery.Response.self, from: await send(CoopScheduleQuery()))
     }
     
     open func getCoopResults(lastPlayedTime: Date = .init(timeIntervalSince1970: 0)) async throws -> CoopResultQuery.Response<CoopHistoryDetailQuery.Response> {
         let histories: [CoopHistoryQuery.CoopHistory] = try await getCoopHistory().histories
-        let parameters: [CoopResultQuery.CoopHistory<Data>] = try await withThrowingTaskGroup(of: CoopResultQuery.CoopHistory<Data>.self, body: { task in
-            histories.forEach({ history in
-                task.addTask(priority: .background, operation: { [self] in
-                    CoopResultQuery.CoopHistory(schedule: history.schedule, results: try await getCoopResults(history: history, lastPlayedTime: lastPlayedTime))
-                })
+        // 同時リクエスト数を全体で制限するため、スケジュールごとではなく全てのリザルトをまとめて取得する
+        let resultIds: [[CoopHistoryDetail.Id]] = histories.map({ $0.results.filter({ $0.playTime > lastPlayedTime }) })
+        let details: [Data] = try await resultIds
+            .flatMap({ $0 })
+            .concurrentMap(maxConcurrentTasks: Self.maxConcurrentRequests, { [self] resultId in
+                try await getCoopHistoryDetail(resultId: resultId)
             })
-            return try await task.reduce(into: [CoopResultQuery.CoopHistory<Data>](), { results, result in
-                results.append(result)
-            })
+        var remaining: ArraySlice<Data> = details[...]
+        let parameters: [CoopResultQuery.CoopHistory<Data>] = zip(histories, resultIds).map({ history, resultIds in
+            defer { remaining = remaining.dropFirst(resultIds.count) }
+            return CoopResultQuery.CoopHistory(schedule: history.schedule, results: Array(remaining.prefix(resultIds.count)))
         })
-        let result = await request(CoopResultQuery(histories: parameters))
-            .serializingDecodable(CoopResultQuery.Response<CoopHistoryDetailQuery.Response>.self, decoder: decoder)
-            .response
-            .result
-        switch result {
-        case .success(let success):
-            return success
-        case .failure(let failure):
-            throw SPError.EncodingFailed
-        }
+        let data: Data = try await send(CoopResultQuery(histories: parameters))
+        return try decode(CoopResultQuery.Response<CoopHistoryDetailQuery.Response>.self, from: data)
+    }
+    
+    /// 通知に含まれる認証情報をKeychainに保存する
+    /// - Returns: 必要な認証情報が含まれていなければ`false`
+    /// - Throws: トークンの形式が不正な場合やKeychainへの書き込みに失敗した場合
+    public static func configure(response: UNNotificationResponse) throws -> Bool {
+        try configure(
+            bulletToken: response.bulletToken,
+            gameWebToken: response.gameWebToken,
+            version: response.version,
+            userAgent: response.userAgent,
+            store: KeychainCredentialStore()
+        )
     }
 
-    func getCoopResults(history: CoopHistoryQuery.CoopHistory, lastPlayedTime: Date = .init(timeIntervalSince1970: 0)) async throws -> [Data] {
-        try await withThrowingTaskGroup(of: Data.self, body: { task in
-            history.results.filter({ $0.playTime > lastPlayedTime}).forEach({ resultId in
-                task.addTask(priority: .background, operation: { [self] in
-                    try await getCoopHistoryDetail(resultId: resultId)
-                })
-            })
-            return try await task.reduce(into: [Data](), { results, result in
-                results.append(result)
-            })
-        })
-    }
-    
-    public static func configure(response: UNNotificationResponse) -> Bool {
-        // Keychainに保存しておけばどこからでも呼び出せるので
-        let keychain: Keychain = .init()
-        
-        if let bulletToken: String = response.bulletToken,
-           let gameWebToken: String = response.gameWebToken,
-           let version: String = response.version,
-           let userAgent: String = response.userAgent {
-            let userinfo: UserInfo = .init(
-                bulletToken: bulletToken,
-                gameWebToken: gameWebToken,
-                version: version,
-                userAgent: userAgent
-            )
-            try? keychain.set(userinfo)
-            return true
+    internal static func configure(
+        bulletToken: String?,
+        gameWebToken: String?,
+        version: String?,
+        userAgent: String?,
+        store: any CredentialStore
+    ) throws -> Bool {
+        guard let bulletToken, let gameWebToken, let version, let userAgent else {
+            return false
         }
-        return false
-    }
-}
-
-extension Firebolt: Authenticator {
-    public func apply(_ credential: UserInfo, to urlRequest: inout URLRequest) {
-        #if targetEnvironment(simulator)
-        urlRequest.headers.add(.authorization(bearerToken: SecretKeys.bulletToken))
-        urlRequest.headers.add(.userAgent(SecretKeys.userAgent))
-        urlRequest.headers.add(name: "X-Web-View-Ver", value: SecretKeys.xWebViewVer)
-        #else
-        SwiftyLogger.debug(credential.gameWebToken)
-        urlRequest.headers.add(.authorization(bearerToken: credential.bulletToken.token))
-        urlRequest.headers.add(.userAgent(credential.userAgent))
-        urlRequest.headers.add(name: "X-Web-View-Ver", value: credential.version)
-        #endif
-    }
-    
-    public func refresh(_ credential: UserInfo, for session: Session, completion: @escaping (Result<Credential, any Error>) -> Void) {
-        completion(.failure(SPError.Unauthorized))
-    }
-    
-    public func didRequest(_ urlRequest: URLRequest, with response: HTTPURLResponse, failDueToAuthenticationError error: any Error) -> Bool {
-        response.statusCode == 401
-    }
-    
-    public func isRequest(_ urlRequest: URLRequest, authenticatedWith credential: UserInfo) -> Bool {
-        true
+        try store.save(UserInfo(bulletToken: bulletToken, gameWebToken: gameWebToken, version: version, userAgent: userAgent))
+        return true
     }
 }

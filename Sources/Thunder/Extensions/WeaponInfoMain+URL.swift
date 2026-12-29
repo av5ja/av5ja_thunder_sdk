@@ -32,7 +32,7 @@ extension WeaponInfoMain.Id: URLConvertible {
     }
     
     public var assetURL: URL? {
-        guard let index: Int = WeaponInfoMain.Id.allCases.firstIndex(of: self) else {
+        guard let index: Int = index else {
             return nil
         }
         return WeaponInfoMain.Key.allCases[index].assetURL

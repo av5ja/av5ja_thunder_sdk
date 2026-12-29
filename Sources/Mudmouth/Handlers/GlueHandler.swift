@@ -2,17 +2,11 @@
 //  GlueHandler.swift
 //  Mudmouth
 //
-//  Created by devonly on 2022/11/26.
+//  Created by tkgstrator on 2022/11/26.
 //  Copyright © 2023 Magi, Corporation. All rights reserved.
 //
 
-import DequeModule
-import Foundation
 import NIOCore
-import NIOHTTP1
-import NIOPosix
-import NIOSSL
-import OSLog
 
 internal final class GlueHandler: ChannelDuplexHandler {
     typealias InboundIn = NIOAny
@@ -52,6 +46,7 @@ internal final class GlueHandler: ChannelDuplexHandler {
 
     func channelInactive(context: ChannelHandlerContext) {
         partner?.partnerCloseFull()
+        context.fireChannelInactive()
     }
 
     func channelWritabilityChanged(context: ChannelHandlerContext) {
@@ -68,6 +63,8 @@ internal final class GlueHandler: ChannelDuplexHandler {
 
     func errorCaught(context: ChannelHandlerContext, error: Error) {
         partner?.partnerCloseFull()
+        // 接続先が既に閉じられていても、こちら側のチャネルを残さない
+        context.close(promise: nil)
     }
 
     func read(context: ChannelHandlerContext) {

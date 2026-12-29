@@ -2,7 +2,7 @@
 //  Configuration.swift
 //  Mudmouth
 //
-//  Created by devonly on 2022/11/26.
+//  Created by tkgstrator on 2022/11/26.
 //  Copyright © 2023 Magi, Corporation. All rights reserved.
 //
 
@@ -11,7 +11,7 @@ import Foundation
 import NIO
 import NIOHTTP1
 import NIOSSL
-import OSLog
+import QuantumLeapLogging
 import SwiftASN1
 import X509
 
@@ -117,22 +117,25 @@ public struct Configuration: Codable {
         privateKey.publicKey.derBytes.hexString
     }
 
-    var privateKeyString: String {
-        privateKey.derBytes.hexString
+    /// 証明書のSHA-256フィンガープリント
+    var fingerprint: String {
+        SHA256.hash(data: certificate.derRepresentation)
+            .map({ String(format: "%02X", $0) })
+            .joined(separator: ":")
     }
 
     var isValid: Bool {
         certificate.publicKey == privateKey.publicKey
     }
 
-    var context: NIOSSLContext {
-        // swiftlint:disable:next force_try
-        try! .init(
-            configuration: TLSConfiguration.makeServerConfiguration(
+    /// 作成コストが高いので、接続ごとに呼び出さずに使い回すこと
+    func makeServerContext() throws -> NIOSSLContext {
+        try .init(
+            configuration: .makeServerConfiguration(
                 certificateChain: [
-                    .certificate(try NIOSSLCertificate(bytes: certificate.derBytes, format: .der))
+                    .certificate(try .init(bytes: certificate.derBytes, format: .der))
                 ],
-                privateKey: .privateKey(NIOSSLPrivateKey(bytes: privateKey.derBytes, format: .der))
+                privateKey: .privateKey(try .init(bytes: privateKey.derBytes, format: .der))
             )
         )
     }

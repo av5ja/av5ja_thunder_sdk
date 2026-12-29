@@ -10,7 +10,7 @@
 
 import Foundation
 
-public protocol UndefinedRawRepresentable: RawRepresentable, CaseIterable, Comparable, Hashable, Codable, Identifiable, Equatable where RawValue: Equatable, AllCases.Index == Int {
+public protocol UndefinedRawRepresentable: RawRepresentable, CaseIterable, Comparable, Hashable, Codable, Identifiable, Equatable where RawValue: Hashable, AllCases.Index == Int {
     static func Undefined(_ value: RawValue) -> Self
     
     var id: RawValue { get }
@@ -21,7 +21,7 @@ extension UndefinedRawRepresentable {
     public var id: RawValue { rawValue }
     
     public init(rawValue: RawValue) {
-        self = Self.allCases.first(where: { $0.rawValue == rawValue }) ?? .Undefined(rawValue)
+        self = CaseLookupTable<Self>.shared[rawValue]?.value ?? .Undefined(rawValue)
     }
     
     public static func == (lhs: Self, rhs: Self) -> Bool {
@@ -29,6 +29,6 @@ extension UndefinedRawRepresentable {
     }
     
     public var index: Self.AllCases.Index? {
-        Self.allCases.firstIndex(of: self)
+        CaseLookupTable<Self>.shared[rawValue]?.index
     }
 }

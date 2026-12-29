@@ -2,7 +2,7 @@
 //  UserInfo.swift
 //  Firebolt
 //
-//  Created by devonly on 2021/07/03.
+//  Created by tkgstrator on 2021/07/03.
 //  Copyright © 2021 Magi, Corporation. All rights reserved.
 //
 
@@ -36,9 +36,9 @@ public struct UserInfo: Codable, AuthenticationCredential, Identifiable {
         bulletToken.requiresRefresh
     }
 
-    public init(bulletToken: String, gameWebToken: String, version: String, userAgent: String) {
+    public init(bulletToken: String, gameWebToken: String, version: String, userAgent: String) throws {
         self.bulletToken = Token(token: bulletToken)
-        self.gameWebToken = JWT(rawValue: gameWebToken)
+        self.gameWebToken = try JWT(rawValue: gameWebToken)
         self.version = version
         self.userAgent = userAgent
     }

@@ -2,7 +2,7 @@
 //  Keychain.swift
 //  Firebolt
 //
-//  Created by devonly on 2021/11/20.
+//  Created by tkgstrator on 2021/11/20.
 //  Copyright © 2021 Magi, Corporation. All rights reserved.
 //
 
@@ -34,7 +34,7 @@ extension Keychain {
     
     func get() throws -> UserInfo {
 #if targetEnvironment(simulator)
-        UserInfo(
+        try UserInfo(
             bulletToken: SecretKeys.bulletToken,
             gameWebToken: SecretKeys.gameWebToken,
             version: SecretKeys.xWebViewVer,
@@ -47,7 +47,7 @@ extension Keychain {
     
     func set(_ value: UserInfo?) throws {
         guard let value: UserInfo = value else {
-            try? remove(identifier)
+            try remove(identifier)
             return
         }
         try set(value: value, key: identifier)

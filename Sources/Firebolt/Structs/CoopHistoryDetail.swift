@@ -2,7 +2,7 @@
 //  CoopHistoryDetail.swift
 //  Firebolt
 //
-//  Created by devonly on 2022/11/26.
+//  Created by tkgstrator on 2022/11/26.
 //  Copyright © 2023 Magi, Corporation. All rights reserved.
 //
 
@@ -16,10 +16,9 @@ public enum CoopHistoryDetail {
         public let uuid: UUID
         
         init(_ value: String) throws {
-            let formatter: DateFormatter = .id
             guard let decodedString = value.base64DecodedString,
                   let nplnUserId: String = decodedString.capture(pattern: #"-u-([a-z0-9]{20})"#, group: 1),
-                  let playTime: Date = decodedString.capture(pattern: #":([T0-9]{15})"#, group: 1).flatMap({ formatter.date(from: $0) }),
+                  let playTime: Date = decodedString.capture(pattern: #":([T0-9]{15})"#, group: 1).flatMap({ try? Date.ISO8601FormatStyle.playTime.parse($0) }),
                   let uuid: UUID = decodedString.capture(pattern: #"_([a-f0-9-]{36})$"#, group: 1).flatMap({ UUID(uuidString: $0) })
             else {
                 throw SPError.ResponseSerializationFailed
@@ -37,19 +36,19 @@ public enum CoopHistoryDetail {
 
         /// BASE64エンコードしたオリジナルのID
         public var id: String {
-            let formatter: DateFormatter = .id
-            let playTime: String = formatter.string(from: playTime)
+            let playTime: String = playTime.formatted(.playTime)
             return "CoopHistoryDetail-u-\(nplnUserId):\(playTime)_\(uuid.uuidString.lowercased())".base64EncodedString
         }
     }
 }
 
-fileprivate extension DateFormatter {
-    static let id: DateFormatter = {
-        let formatter: DateFormatter = .init()
-        formatter.dateFormat = "yyyyMMdd'T'HHmmss"
-        formatter.locale = Locale(identifier: "en_US_POSIX")
-        formatter.timeZone = TimeZone(identifier: "UTC")
-        return formatter
-    }()
+fileprivate extension FormatStyle where Self == Date.ISO8601FormatStyle {
+    /// 20240531T123456 (UTC)
+    static var playTime: Self {
+        Date.ISO8601FormatStyle(dateSeparator: .omitted, timeSeparator: .omitted, timeZone: .gmt)
+            .year()
+            .month()
+            .day()
+            .time(includingFractionalSeconds: false)
+    }
 }

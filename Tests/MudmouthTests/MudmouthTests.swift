@@ -4,7 +4,7 @@ import NIO
 import NIOHTTP1
 import XCTest
 
-@testable import Mudmouth
+@testable import MudmouthCore
 
 private let allowedHost: String = "api.lp1.av5ja.srv.nintendo.net"
 

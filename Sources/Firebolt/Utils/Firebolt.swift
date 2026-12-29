@@ -172,4 +172,30 @@ open class Firebolt: Session, @unchecked Sendable {
         try store.save(UserInfo(bulletToken: bulletToken, gameWebToken: gameWebToken, version: version, userAgent: userAgent))
         return true
     }
+
+    /// Keychainに保存されている認証情報を削除する
+    ///
+    /// 保存されていない場合は何もしない。既に送信されたリクエストはキャンセルしないので、
+    /// `Firebolt`のインスタンスを保持している場合は`signOut()`を利用する
+    ///
+    /// シミュレータでは環境変数の認証情報が利用されるので、削除後もサインアウト状態にはならない
+    /// - Throws: Keychainからの削除に失敗した場合
+    public static func clearStoredCredentials() throws {
+        try KeychainCredentialStore().clear()
+    }
+
+    /// 実行中のリクエストを全てキャンセルし、メモリ上と保存先の認証情報を削除する
+    ///
+    /// キャンセルは非同期に行われ、実行中だった呼び出しには`CancellationError`が投げられる
+    ///
+    /// シミュレータでは環境変数の認証情報が利用されるので、削除後もサインアウト状態にはならない
+    /// - Throws: 保存先からの削除に失敗した場合。リクエストはキャンセルされるが認証情報は残っているので、再度呼び出す必要がある
+    public func signOut() throws {
+        cancelAllRequests()
+        try credentialLock.withLock({
+            // キャンセルが間に合わなかったリクエストに認証情報が付与されないように、保存先より先に破棄する
+            authentication.interceptor.credential = nil
+            try authentication.store.clear()
+        })
+    }
 }

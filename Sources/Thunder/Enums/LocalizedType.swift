@@ -8,7 +8,8 @@
 
 import Foundation
 
-// swiftlint:disable:next body_length type_body_length file_length
+// swiftlint:disable file_length
+// swiftlint:disable:next type_body_length
 public enum LocalizedType: String, CaseIterable, Identifiable, LocalizableString {
 	public var id: String { rawValue }
  

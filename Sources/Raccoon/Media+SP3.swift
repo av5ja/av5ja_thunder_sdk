@@ -1,0 +1,122 @@
+//
+//  Media+SP3.swift
+//  Raccoon
+//
+//  Created by tkgstrator on 2023/12/30
+//  Copyright © 2023 Magi Corporation. All rights reserved.
+//
+
+import Foundation
+
+extension Media.SP3 {
+    public enum JPG: String, StaticMedia {
+        case BattleHistoryHeader = "battle-history-header.jpg"
+        case Visual = "visual.jpg"
+    }
+
+    public enum PNG: String, StaticMedia {
+        case Bg = "bg.png"
+        case Bg1Alpha = "bg_1_alpha.png"
+        case BgGray1 = "bg_gray_1.png"
+        case Boss1Color = "boss1_color.png"
+        case Boss2 = "boss2.png"
+        case Boss2Color = "boss2_color.png"
+        case Boss3 = "boss3.png"
+        case Boss3Color = "boss3_color.png"
+        case ChipCatDrone = "chip-cat-drone.png"
+        case ChipCatLucky = "chip-cat-lucky.png"
+        case ChipCatMove = "chip-cat-move.png"
+        case CoopModalBg = "coop_modal_bg.png"
+        case Feature1 = "feature1.png"
+        case Feature2 = "feature2.png"
+        case Feature3 = "feature3.png"
+        case Feature4 = "feature4.png"
+        case GesotownLogo = "gesotown-logo.png"
+        case GesotownNextBrandnameBg = "gesotown-next-brandname-bg.png"
+        case Hero = "hero.png"
+        case IcRob = "ic_rob.png"
+        case Kanban = "kanban.png"
+        case Kumasan = "e2844c2c0cf806631e25f04a2c81d8ec.png"
+        case Logo = "logo.png"
+        case LogoDe = "logo_de.png"
+        case LogoEs = "logo_es.png"
+        case LogoFr = "logo_fr.png"
+        case LogoIt = "logo_it.png"
+        case LogoJp = "logo_jp.png"
+        case LogoKr = "logo_kr.png"
+        case LogoNl = "logo_nl.png"
+        case LogoRu = "logo_ru.png"
+        case LogoSc = "logo_sc.png"
+        case LogoTc = "logo_tc.png"
+        case LogoUs = "logo_us.png"
+        case MyOutfits = "my-outfits.png"
+        case Noise = "noise.png"
+        case NoroshiMask = "noroshi-mask.png"
+        case NoroshiTryInklingMask = "noroshi-try-inkling-mask.png"
+        case NoroshiTryOctolingMask = "noroshi-try-octoling-mask.png"
+        case Photo = "photo.png"
+        case Stamp = "stamp.png"
+        case RankGolden = "f3f63a0ebe384e5944a44322d928694c.png"
+        case RankSilver = "babe22a6dd08b10d8830b2b799bbb047.png"
+        case Tag = "tag.png"
+        case Tape = "tape.png"
+        case TapeBlob = "tape_blob.png"
+        case TapeBlobGray = "tape_blob_gray.png"
+        case TrophyBronze = "trophy-bronze.png"
+        case TrophyGold = "trophy-gold.png"
+        case TrophySilver = "trophy-silver.png"
+        case UrokoBronze = "415b5d869cc97c69f7391b17c0168f23.png"
+        case UrokoGolden = "966a78686b944cd2dd95c6a978fbee2b.png"
+        case UrokoSilver = "026392fb213a60b54832921594fd2759.png"
+        case Welcome = "welcome.png"
+    }
+
+    public enum WOFF: String, StaticMedia {
+        case Splatoon1ChzhLevel1 = "Splatoon1CHzh-level1.woff"
+        case Splatoon1ChzhLevel2 = "Splatoon1CHzh-level2.woff"
+        case Splatoon1JpHiraganaKatakana = "Splatoon1JP-hiragana-katakana.woff"
+        case Splatoon1JpLevel1 = "Splatoon1JP-level1.woff"
+        case Splatoon1JpLevel2 = "Splatoon1JP-level2.woff"
+        case Splatoon1KrkoLevel1 = "Splatoon1KRko-level1.woff"
+        case Splatoon1KrkoLevel2 = "Splatoon1KRko-level2.woff"
+        case Splatoon1TwzhLevel1 = "Splatoon1TWzh-level1.woff"
+        case Splatoon2ChzhLevel1 = "Splatoon2CHzh-level1.woff"
+        case Splatoon2ChzhLevel2 = "Splatoon2CHzh-level2.woff"
+        case Splatoon2Common = "Splatoon2-common.woff"
+        case Splatoon2JpHiraganaKatakana = "Splatoon2JP-hiragana-katakana.woff"
+        case Splatoon2JpLevel1 = "Splatoon2JP-level1.woff"
+        case Splatoon2JpLevel2 = "Splatoon2JP-level2.woff"
+        case Splatoon2KrkoLevel1 = "Splatoon2KRko-level1.woff"
+        case Splatoon2KrkoLevel2 = "Splatoon2KRko-level2.woff"
+        case Splatoon2SymbolCommon = "Splatoon2-symbol-common.woff"
+        case Splatoon2TwzhLevel1 = "Splatoon2TWzh-level1.woff"
+        case Splatoon2TwzhLevel2 = "Splatoon2TWzh-level2.woff"
+    }
+
+    public enum WOFF2: String, StaticMedia {
+        case Splatoon1ChzhLevel1 = "Splatoon1CHzh-level1.woff2"
+        case Splatoon1ChzhLevel2 = "Splatoon1CHzh-level2.woff2"
+        case Splatoon1CjkCommon = "Splatoon1-cjk-common.woff2"
+        case Splatoon1Common = "Splatoon1-common.woff2"
+        case Splatoon1JpHiraganaKatakana = "Splatoon1JP-hiragana-katakana.woff2"
+        case Splatoon1JpLevel1 = "Splatoon1JP-level1.woff2"
+        case Splatoon1JpLevel2 = "Splatoon1JP-level2.woff2"
+        case Splatoon1KrkoLevel1 = "Splatoon1KRko-level1.woff2"
+        case Splatoon1KrkoLevel2 = "Splatoon1KRko-level2.woff2"
+        case Splatoon1SymbolCommon = "Splatoon1-symbol-common.woff2"
+        case Splatoon1TwzhLevel1 = "Splatoon1TWzh-level1.woff2"
+        case Splatoon1TwzhLevel2 = "Splatoon1TWzh-level2.woff2"
+        case Splatoon2ChzhLevel1 = "Splatoon2CHzh-level1.woff2"
+        case Splatoon2ChzhLevel2 = "Splatoon2CHzh-level2.woff2"
+        case Splatoon2CjkCommon = "Splatoon2-cjk-common.woff2"
+        case Splatoon2Common = "Splatoon2-common.woff2"
+        case Splatoon2JpHiraganaKatakana = "Splatoon2JP-hiragana-katakana.woff2"
+        case Splatoon2JpLevel1 = "Splatoon2JP-level1.woff2"
+        case Splatoon2JpLevel2 = "Splatoon2JP-level2.woff2"
+        case Splatoon2KrkoLevel1 = "Splatoon2KRko-level1.woff2"
+        case Splatoon2KrkoLevel2 = "Splatoon2KRko-level2.woff2"
+        case Splatoon2SymbolCommon = "Splatoon2-symbol-common.woff2"
+        case Splatoon2TwzhLevel1 = "Splatoon2TWzh-level1.woff2"
+        case Splatoon2TwzhLevel2 = "Splatoon2TWzh-level2.woff2"
+    }
+}

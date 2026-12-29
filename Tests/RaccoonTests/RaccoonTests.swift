@@ -191,5 +191,53 @@ internal final class RaccoonTests: XCTestCase {
     func testCaptureHandlesNonBMPCharacters() {
         let value: String = "🦑🦑🦑🦑 static/media/logo.png"
         XCTAssertEqual(value.capture(pattern: #"static/media/[\w\-\/.]*"#), ["static/media/logo.png"])
+        XCTAssertEqual(value.capture(pattern: #"media/([a-z]+)\.png"#, group: 1), "logo")
+        XCTAssertEqual("👨‍👩‍👧‍👦a🦑b".capture(pattern: "a(.+)b", group: 1), "🦑")
+    }
+
+    /// マッチに参加しなかったグループは結果に含まれないこと
+    func testCaptureSkipsUnmatchedOptionalGroups() {
+        XCTAssertNil("b".capture(pattern: "(a)?b", group: 1))
+        XCTAssertNil("b".capture(pattern: "(a)|(b)", group: 1))
+        XCTAssertEqual("b".capture(pattern: "(a)|(b)", group: [0, 1, 2]), ["b", "b"])
+    }
+
+    func testCaptureIgnoresOutOfRangeGroups() {
+        XCTAssertNil("abc".capture(pattern: "(b)", group: 2))
+        XCTAssertNil("abc".capture(pattern: "(b)", group: -1))
+        XCTAssertEqual("abc".capture(pattern: "(b)", group: [.min, 1, .max]), ["b"])
+    }
+
+    func testCaptureReturnsNothingWithoutMatch() {
+        XCTAssertNil("abc".capture(pattern: "(z)", group: 1))
+        XCTAssertTrue("abc".capture(pattern: "z").isEmpty)
+        // 不正なパターン
+        XCTAssertNil("abc".capture(pattern: "(", group: 0))
+        XCTAssertTrue("abc".capture(pattern: "(").isEmpty)
+    }
+
+    /// 同じパターンを複数のスレッドから同時に使っても、結果が変わらないこと
+    func testCaptureIsThreadSafe() {
+        DispatchQueue.concurrentPerform(iterations: 256, execute: { iteration in
+            let pattern: String = "key\(iteration % 8)=([0-9]+)"
+            XCTAssertEqual("🦑key\(iteration % 8)=\(iteration)".capture(pattern: pattern, group: 1), "\(iteration)")
+        })
+    }
+
+    // MARK: - Performance
+
+    /// 長い文字列からの一括抽出と、短い文字列への繰り返しの抽出を計測する
+    func testCapturePerformance() {
+        let names: [String] = (0 ..< 1_000).map({ "image-\($0)" })
+        let paths: [String] = names.map({ "static/media/\($0).png" })
+        let script: String = paths.map({ "🦑\"\($0)\"" }).joined(separator: ",")
+        var extractedPaths: [String] = []
+        var extractedNames: [String] = []
+        measure({
+            extractedPaths = script.capture(pattern: #"static/media/[\w\-\/.]*"#)
+            extractedNames = paths.compactMap({ $0.capture(pattern: #"(image-[0-9]+)\.png"#, group: 1) })
+        })
+        XCTAssertEqual(extractedPaths, paths)
+        XCTAssertEqual(extractedNames, names)
     }
 }

@@ -1,0 +1,149 @@
+# Created by tkgstrator
+# Secrets for the private qtmleap/QuantumLeap dependency, one of:
+#   QTMLEAP_APP_CLIENT_ID + QTMLEAP_APP_PRIVATE_KEY  GitHub App with contents:read on it
+#   QUANTUMLEAP_READ_TOKEN                           fine-grained PAT with contents:read on it
+name: Integration
+
+on:
+  pull_request:
+    branches:
+      - master
+      - develop
+  push:
+    branches:
+      - master
+      - develop
+
+permissions:
+  contents: read
+
+concurrency:
+  group: integration-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  lint:
+    name: SwiftLint
+    runs-on: macos-15
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: SwiftLint
+        run: |
+          command -v swiftlint >/dev/null 2>&1 || brew install swiftlint
+          swiftlint lint --reporter github-actions-logging
+
+  build-and-test:
+    name: Build and Test
+    runs-on: macos-15
+    timeout-minutes: 45
+    # Fork PRs get no secrets, so they can't resolve the private dependency.
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+    env:
+      HAS_QL_APP: ${{ secrets.QTMLEAP_APP_CLIENT_ID != '' && secrets.QTMLEAP_APP_PRIVATE_KEY != '' }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Select latest Xcode
+        run: |
+          set -euo pipefail
+          shopt -s nullglob nocasematch
+          candidates=()
+          for app in /Applications/Xcode_27*.app; do
+            [[ "$app" == *beta* ]] || candidates+=("$app")
+          done
+          if [ "${#candidates[@]}" -eq 0 ]; then
+            for app in /Applications/Xcode_*.app; do
+              [[ "$app" == *beta* ]] || candidates+=("$app")
+            done
+          fi
+          if [ "${#candidates[@]}" -eq 0 ]; then
+            echo "::error::No Xcode installation found under /Applications"
+            exit 1
+          fi
+          xcode="$(printf '%s\n' "${candidates[@]}" | sort -V | tail -n 1)"
+          sudo xcode-select -s "$xcode/Contents/Developer"
+          xcodebuild -version
+
+      - name: Mint short-lived QuantumLeap token
+        id: quantumleap-token
+        if: env.HAS_QL_APP == 'true'
+        uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
+        with:
+          client-id: ${{ secrets.QTMLEAP_APP_CLIENT_ID }}
+          private-key: ${{ secrets.QTMLEAP_APP_PRIVATE_KEY }}
+          owner: qtmleap
+          repositories: QuantumLeap
+          permission-contents: read
+
+      - name: Configure QuantumLeap access
+        env:
+          SPM_TOKEN: ${{ steps.quantumleap-token.outputs.token || secrets.QUANTUMLEAP_READ_TOKEN }}
+        run: |
+          if [ -z "$SPM_TOKEN" ]; then
+            echo "::error::No credentials for qtmleap/QuantumLeap are configured"
+            exit 1
+          fi
+          auth="$(printf 'x-access-token:%s' "$SPM_TOKEN" | base64 | tr -d '\n')"
+          echo "::add-mask::$auth"
+          {
+            echo "GIT_CONFIG_COUNT=2"
+            echo "GIT_CONFIG_KEY_0=http.https://github.com/qtmleap/QuantumLeap.git.extraheader"
+            echo "GIT_CONFIG_VALUE_0=AUTHORIZATION: basic $auth"
+            echo "GIT_CONFIG_KEY_1=http.https://github.com/qtmleap/QuantumLeap.extraheader"
+            echo "GIT_CONFIG_VALUE_1=AUTHORIZATION: basic $auth"
+            echo "GIT_TERMINAL_PROMPT=0"
+          } >> "$GITHUB_ENV"
+
+      - name: Cache SwiftPM
+        uses: actions/cache@v6
+        with:
+          path: ~/Library/Caches/org.swift.swiftpm
+          key: spm-${{ runner.os }}-${{ hashFiles('Package.swift') }}
+          restore-keys: spm-${{ runner.os }}-
+
+      - name: Build
+        run: |
+          set -o pipefail
+          xcodebuild \
+            -scheme ThunderSDK-Package \
+            -sdk iphonesimulator \
+            -destination 'generic/platform=iOS Simulator' \
+            -scmProvider system \
+            -skipMacroValidation \
+            -skipPackagePluginValidation \
+            build
+
+      - name: Test
+        run: |
+          set -o pipefail
+          udid="$(xcrun simctl list devices available -j | python3 -c '
+          import json, re, sys
+
+          candidates = []
+          for runtime, devices in json.load(sys.stdin)["devices"].items():
+              match = re.search(r"SimRuntime\.iOS-([0-9-]+)$", runtime)
+              if not match:
+                  continue
+              version = tuple(int(part) for part in match.group(1).split("-"))
+              candidates += [(version, device["name"], device["udid"]) for device in devices if device["name"].startswith("iPhone")]
+          if candidates:
+              print(max(candidates)[2])
+          ')"
+          if [ -z "$udid" ]; then
+            echo "::error::No available iOS Simulator was found"
+            exit 1
+          fi
+          xcodebuild \
+            -scheme ThunderSDK-Package \
+            -destination "id=$udid" \
+            -parallel-testing-enabled NO \
+            -scmProvider system \
+            -skipMacroValidation \
+            -skipPackagePluginValidation \
+            test

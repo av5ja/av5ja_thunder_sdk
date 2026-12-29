@@ -17,6 +17,10 @@ let package = Package(
         .library(
             name: "Raccoon",
             targets: ["Raccoon"]),
+        // Extension-safe subset of Mudmouth without UI dependencies.
+        .library(
+            name: "MudmouthCore",
+            targets: ["MudmouthCore"]),
         .library(
             name: "Mudmouth",
             targets: ["Mudmouth"]),
@@ -47,22 +51,28 @@ let package = Package(
                 .product(name: "QuantumLeapLogging", package: "QuantumLeap"),
             ]),
         .target(
-            name: "Mudmouth",
+            name: "MudmouthCore",
+            // Linked into the packet tunnel extension: never add a target that imports SwiftUI or UIKit (Thunder does).
             dependencies: [
-                "BetterSafariView",
                 "KeychainAccess",
-                "Thunder",
                 .product(name: "Gzip", package: "GzipSwift"),
                 .product(name: "QuantumLeapCore", package: "QuantumLeap"),
-                .product(name: "QuantumLeapKeychain", package: "QuantumLeap"),
                 .product(name: "QuantumLeapLogging", package: "QuantumLeap"),
-                .product(name: "QuantumLeapUI", package: "QuantumLeap"),
                 .product(name: "X509", package: "swift-certificates"),
                 .product(name: "NIO", package: "swift-nio"),
                 .product(name: "NIOCore", package: "swift-nio"),
                 .product(name: "NIOPosix", package: "swift-nio"),
                 .product(name: "NIOHTTP1", package: "swift-nio"),
                 .product(name: "NIOSSL", package: "swift-nio-ssl"),
+            ]),
+        .target(
+            name: "Mudmouth",
+            dependencies: [
+                "BetterSafariView",
+                "MudmouthCore",
+                "Thunder",
+                .product(name: "QuantumLeapLogging", package: "QuantumLeap"),
+                .product(name: "QuantumLeapUI", package: "QuantumLeap"),
             ]),
         .target(
             name: "Firebolt",
@@ -85,7 +95,7 @@ let package = Package(
             name: "MudmouthTests",
             dependencies: [
                 "Mudmouth",
-                "Thunder",
+                "MudmouthCore",
                 .product(name: "Gzip", package: "GzipSwift"),
                 .product(name: "NIO", package: "swift-nio"),
                 .product(name: "NIOHTTP1", package: "swift-nio"),

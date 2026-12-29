@@ -10,6 +10,41 @@ import Alamofire
 import Foundation
 import Mudmouth
 
+public extension SPError {
+    /// `StatusCode`の場合はHTTPステータスコード、それ以外は`nil`
+    var httpStatusCode: Int? {
+        guard case .StatusCode(_, let statusCode) = self else {
+            return nil
+        }
+        return statusCode
+    }
+
+    /// 関連値も含めて同じエラーかどうかを返す
+    ///
+    /// `==`は表示用の`title`だけを比較するため、429と503や`Token(.Expired)`と`Token(.Invalid)`を区別できない。
+    /// `StatusCode`のURLは比較しない。`DecodingFailed`は種類と発生箇所を比較する
+    func matches(_ other: SPError) -> Bool {
+        switch (self, other) {
+        case let (.Token(lhs), .Token(rhs)):
+            return lhs == rhs
+        case let (.StatusCode(_, lhs), .StatusCode(_, rhs)):
+            return lhs == rhs
+        case let (.UnsupportedHash(lhs), .UnsupportedHash(rhs)):
+            return lhs == rhs
+        case let (.UnsupportedId(lhs), .UnsupportedId(rhs)):
+            return lhs == rhs
+        case let (.DecodingFailed(lhs), .DecodingFailed(rhs)):
+            return lhs.signature == rhs.signature
+        case (.StatusCode, _), (_, .StatusCode):
+            // ステータスコードの`title`は他のケースと重複しうるので、`title`では比較しない
+            return false
+        default:
+            // 残りは関連値を持たず、`title`がケースごとに異なる
+            return title == other.title
+        }
+    }
+}
+
 extension SPError {
     /// 通信エラーを呼び出し元に返すエラーに変換する
     ///
@@ -63,5 +98,29 @@ extension SPError {
         default:
             return false
         }
+    }
+}
+
+fileprivate extension DecodingError {
+    /// エラーの種類と発生箇所
+    var signature: [String] {
+        switch self {
+        case let .typeMismatch(type, context):
+            return ["typeMismatch", String(reflecting: type)] + context.path
+        case let .valueNotFound(type, context):
+            return ["valueNotFound", String(reflecting: type)] + context.path
+        case let .keyNotFound(key, context):
+            return ["keyNotFound", key.stringValue] + context.path
+        case .dataCorrupted(let context):
+            return ["dataCorrupted"] + context.path
+        @unknown default:
+            return ["unknown", String(describing: self)]
+        }
+    }
+}
+
+fileprivate extension DecodingError.Context {
+    var path: [String] {
+        codingPath.map(\.stringValue)
     }
 }

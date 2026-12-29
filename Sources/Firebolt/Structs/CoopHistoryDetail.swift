@@ -10,6 +10,8 @@ import Foundation
 import Mudmouth
 
 public enum CoopHistoryDetail {
+    // 公開APIなので型名は変更できない
+    // swiftlint:disable:next type_name
     public struct Id: Codable {
         public let nplnUserId: String
         public let playTime: Date

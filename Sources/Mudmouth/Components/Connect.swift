@@ -29,19 +29,19 @@ public struct Connect: View {
     public var body: some View {
         Button(action: {
             Task(priority: .background, operation: {
-                switch status {
-                case .invalid, .disconnected:
-                    do {
+                do {
+                    switch status {
+                    case .invalid, .disconnected:
                         try await manager.startVPNTunnel()
-                    } catch (let error) {
-                        toastCenter.showError(error)
+                    case .connecting, .disconnecting, .reasserting:
+                        break
+                    case .connected:
+                        try await manager.stopVPNTunnel()
+                    @unknown default:
+                        Logger.error("Unknown value: \(status)")
                     }
-                case .connecting, .disconnecting, .reasserting:
-                    break
-                case .connected:
-                    try await manager.stopVPNTunnel()
-                @unknown default:
-                    Logger.error("Unknown value: \(status)")
+                } catch {
+                    toastCenter.showError(error)
                 }
             })
         }, label: {

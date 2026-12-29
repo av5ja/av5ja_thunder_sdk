@@ -57,7 +57,7 @@ extension CoopStage {
             .Tutorial,
             .Unknown,
             .Upland,
-            .Manbou
+            .Manbou,
         ]
         
         public var rawValue: RawValue {

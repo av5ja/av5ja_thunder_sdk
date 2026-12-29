@@ -70,6 +70,11 @@ internal final class MemoryStore: CredentialStore {
         if let failure { throw failure }
         self.credential = credential
     }
+
+    func clear() throws {
+        if let failure { throw failure }
+        credential = nil
+    }
 }
 
 extension XCTestCase {

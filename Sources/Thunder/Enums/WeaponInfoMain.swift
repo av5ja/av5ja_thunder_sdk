@@ -10,6 +10,7 @@
 
 import Foundation
 
+// swiftlint:disable file_length
 // swiftlint:disable:next type_body_length
 public enum WeaponInfoMain: Compositable {
     // swiftlint:disable:next type_body_length

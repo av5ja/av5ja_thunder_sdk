@@ -175,14 +175,47 @@ internal final class ThunderTests: XCTestCase {
 
     // MARK: - Performance
 
-    func testBadgeInfoLookupPerformance() {
-        let keys: [String] = BadgeInfo.Key.allCases.map(\.rawValue)
-        let ids: [Int] = BadgeInfo.Id.allCases.map(\.rawValue)
+    /// `Key`と`Id`をそれぞれ10,000回ずつ`rawValue`から引く時間を計測する
+    ///
+    /// 位置の合計を期待値と比較し、全ての検索が既知の値を返していることを確認する
+    private func measureLookups<T: Compositable>(
+        _ type: T.Type,
+        file: StaticString = #filePath,
+        line: UInt = #line
+    ) {
+        let allKeys: [T.Key.RawValue] = T.Key.allCases.map(\.rawValue)
+        let allIds: [T.Id.RawValue] = T.Id.allCases.map(\.rawValue)
+        guard !allKeys.isEmpty, allKeys.count == allIds.count else {
+            XCTFail("Key and Id must have the same cases", file: file, line: line)
+            return
+        }
+        let offsets: [Int] = (0 ..< 10_000).map({ $0 % allKeys.count })
+        let keys: [T.Key.RawValue] = offsets.map({ allKeys[$0] })
+        let ids: [T.Id.RawValue] = offsets.map({ allIds[$0] })
+        // 初回のテーブル生成は計測に含めない
+        XCTAssertEqual(T.Key(rawValue: allKeys[0]).index, 0, file: file, line: line)
+        XCTAssertEqual(T.Id(rawValue: allIds[0]).index, 0, file: file, line: line)
+
+        var keyTotal: Int = 0
+        var idTotal: Int = 0
         measure({
-            for _ in 0 ..< 10 {
-                XCTAssertEqual(keys.compactMap({ BadgeInfo.Key(rawValue: $0).index }).count, keys.count)
-                XCTAssertEqual(ids.compactMap({ BadgeInfo.Id(rawValue: $0).index }).count, ids.count)
-            }
+            keyTotal = keys.reduce(into: 0, { $0 += T.Key(rawValue: $1).index ?? .zero })
+            idTotal = ids.reduce(into: 0, { $0 += T.Id(rawValue: $1).index ?? .zero })
         })
+        let expected: Int = offsets.reduce(0, +)
+        XCTAssertEqual(keyTotal, expected, file: file, line: line)
+        XCTAssertEqual(idTotal, expected, file: file, line: line)
+    }
+
+    func testBadgeInfoLookupPerformance() {
+        measureLookups(BadgeInfo.self)
+    }
+
+    func testGearInfoClothesLookupPerformance() {
+        measureLookups(GearInfoClothes.self)
+    }
+
+    func testNamePlateBgInfoLookupPerformance() {
+        measureLookups(NamePlateBgInfo.self)
     }
 }

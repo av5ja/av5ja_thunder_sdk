@@ -34,7 +34,7 @@ public enum CoopEnemyInfo: Compositable {
 			.SakelienGiant,
 			.SakeRope,
 			.SakeJaw,
-            .Triple,
+			.Triple,
 		]
 
 		public var rawValue: RawValue {
@@ -73,8 +73,8 @@ public enum CoopEnemyInfo: Compositable {
 				return "0ee5853c43ebbef00ee2faecbd6c74f8a2d5e5b62b2cfa96d3838894b71381cb"
 			case .SakeJaw:
 				return "82905ebab16b4790142de406c78b1bf68a84056b366d9e19ae3360fb432fe0a9"
-            case .Triple:
-                return "a29cdb61df1464ef45ddedc7a042fd8f4fab0fd1c7c0c694df708d0b61e21222"
+			case .Triple:
+				return "a29cdb61df1464ef45ddedc7a042fd8f4fab0fd1c7c0c694df708d0b61e21222"
 			case .Undefined(let rawValue):
 				return rawValue
 			}
@@ -97,7 +97,7 @@ public enum CoopEnemyInfo: Compositable {
 		case SakelienGiant
 		case SakeRope
 		case SakeJaw
-        case Triple
+		case Triple
 		case Undefined(RawValue)
 	}
 
@@ -105,7 +105,7 @@ public enum CoopEnemyInfo: Compositable {
 	public enum Id: UndefinedRawRepresentable, InternalCode {
 		public typealias RawValue = Int
 
-        public static let allCases: [CoopEnemyInfo.Id] = [
+		public static let allCases: [CoopEnemyInfo.Id] = [
 			.SakelienBomber,
 			.SakelienCupTwins,
 			.SakelienShield,
@@ -123,7 +123,7 @@ public enum CoopEnemyInfo: Compositable {
 			.SakelienGiant,
 			.SakeRope,
 			.SakeJaw,
-            .Triple,
+			.Triple,
 		]
 
 		public var rawValue: RawValue {
@@ -162,8 +162,8 @@ public enum CoopEnemyInfo: Compositable {
 				return 24
 			case .SakeJaw:
 				return 25
-            case .Triple:
-                return 30
+			case .Triple:
+				return 30
 			case .Undefined(let rawValue):
 				return rawValue
 			}
@@ -186,7 +186,7 @@ public enum CoopEnemyInfo: Compositable {
 		case SakelienGiant
 		case SakeRope
 		case SakeJaw
-        case Triple
+		case Triple
 		case Undefined(RawValue)
 	}
 }

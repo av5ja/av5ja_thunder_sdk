@@ -8,6 +8,7 @@
 
 #if canImport(UIKit)
 import BetterSafariView
+import MudmouthCore
 import QuantumLeapUI
 import SwiftUI
 
@@ -32,7 +33,10 @@ public struct InstallLink: View {
             Text("Install")
         })
         .safariView(isPresented: $isPresented, content: {
-            SafariView(url: .init(unsafeString: "http://127.0.0.1:8888"), configuration: .init(entersReaderIfAvailable: false, barCollapsingEnabled: true))
+            SafariView(
+                url: CertificateManager.installationURL,
+                configuration: .init(entersReaderIfAvailable: false, barCollapsingEnabled: true)
+            )
         })
         .onAppear(perform: {
             launch()
@@ -45,26 +49,31 @@ public struct InstallLink: View {
         })
         .onLongPressGesture(minimumDuration: 3, perform: {
             isLongPressed.toggle()
-        }, onPressingChanged: { _ in
         })
-        .alert("Warning!", isPresented: $isLongPressed, actions: {
-            Button(role: .cancel, action: {}, label: {
-                Text("Cancel")
-            })
-            Button(role: .destructive, action: {
-                regenerate()
-            }, label: {
-                Text("OK")
-            })
-        }, message: {
-            Text("Current certificate will become invalid, do you really want to generate a new certificate?")
-        })
+        .alert(
+            "Warning!",
+            isPresented: $isLongPressed,
+            actions: {
+                Button("Cancel", role: .cancel, action: {})
+                Button("OK", role: .destructive, action: regenerate)
+            },
+            message: {
+                Text("Current certificate will become invalid, do you really want to generate a new certificate?")
+            }
+        )
         .toastOverlayIfNeeded(localToastCenter)
     }
 
     private func launch() {
         do {
-            try manager.launch()
+            let task: Task<Void, Error> = try manager.launch()
+            Task(operation: {
+                do {
+                    try await task.value
+                } catch {
+                    toastCenter.showError(error)
+                }
+            })
         } catch {
             toastCenter.showError(error)
         }
@@ -73,11 +82,12 @@ public struct InstallLink: View {
     private func regenerate() {
         do {
             try manager.generate()
-            // 配信中の証明書を新しいものに差し替える
-            try manager.launch()
         } catch {
             toastCenter.showError(error)
+            return
         }
+        // 配信中の証明書を新しいものに差し替える
+        launch()
     }
 }
 

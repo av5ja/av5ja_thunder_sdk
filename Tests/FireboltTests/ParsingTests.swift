@@ -76,7 +76,7 @@ internal final class ParsingTests: XCTestCase {
         ]
         for rawValue in malformed {
             XCTAssertThrowsError(try JWT<GameWebToken.Token>(rawValue: rawValue), rawValue) { error in
-                XCTAssertEqual(error as? SPError, .Token(.DataCorrupted))
+                XCTAssertEqual((error as? SPError)?.matches(.Token(.DataCorrupted)), true)
             }
             XCTAssertThrowsError(try JSONDecoder().decode([JWT<GameWebToken.Token>].self, from: JSONEncoder().encode([rawValue])), rawValue)
         }
@@ -93,6 +93,24 @@ internal final class ParsingTests: XCTestCase {
         XCTAssertNil("b".capture(pattern: "(a)|(b)", group: 1))
         XCTAssertNil("b".capture(pattern: "(a)|(b)", group: 5))
         XCTAssertEqual("b".capture(pattern: "(a)|(b)", group: 2), "b")
+    }
+
+    func testRegexCacheReusesCompiledInstances() throws {
+        let regex: NSRegularExpression = try XCTUnwrap(RegexCache.regex(for: "cached-[a-z]+"))
+        XCTAssertIdentical(RegexCache.regex(for: "cached-[a-z]+"), regex)
+        XCTAssertNil(RegexCache.regex(for: "("))
+        XCTAssertTrue("a".capture(pattern: "(").isEmpty)
+    }
+
+    func testRegexCacheIsThreadSafeBeyondCapacity() {
+        let failures: Locked<Int> = .init(0)
+        DispatchQueue.concurrentPerform(iterations: RegexCache.capacity * 8, execute: { index in
+            let value: Int = index % (RegexCache.capacity * 2)
+            if "id=\(value);".capture(pattern: "id=(\(value));", group: 1) != "\(value)" {
+                failures.withValue({ $0 += 1 })
+            }
+        })
+        XCTAssertEqual(failures.withValue({ $0 }), 0)
     }
 
     // MARK: - Dates

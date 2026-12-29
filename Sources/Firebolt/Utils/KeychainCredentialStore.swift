@@ -24,4 +24,8 @@ internal struct KeychainCredentialStore: CredentialStore {
     func save(_ credential: UserInfo) throws {
         try Keychain().set(credential)
     }
+
+    func clear() throws {
+        try Keychain().set(nil)
+    }
 }

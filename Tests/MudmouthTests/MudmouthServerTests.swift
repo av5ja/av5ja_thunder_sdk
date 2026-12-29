@@ -3,7 +3,7 @@ import NIO
 import NIOHTTP1
 import XCTest
 
-@testable import Mudmouth
+@testable import MudmouthCore
 
 private final class MemoryStore: ConfigurationStoring {
     struct LockedError: Error {}
@@ -60,6 +60,33 @@ internal final class MudmouthServerTests: XCTestCase {
         XCTAssertEqual(store.saveCount, 1)
         XCTAssertEqual(try CertificateManager(store: store).load().fingerprint, generated)
         XCTAssertEqual(store.saveCount, 1)
+    }
+
+    // MARK: - Launch
+
+    func testLaunchReportsBindFailure() async throws {
+        let occupied: CertificateServer = .init(port: 0)
+        try await occupied.start(pemString: "occupied").value
+        let boundPort: Int? = await occupied.boundPort()
+        let port: Int = try XCTUnwrap(boundPort)
+        let manager: CertificateManager = .init(store: MemoryStore(), server: .init(port: port))
+        do {
+            try await manager.launch().value
+            XCTFail("The port is already in use")
+        } catch {
+            XCTAssertEqual(error as? MMError, .ServerUnavailable)
+            XCTAssertEqual(error.localizedDescription, "Certificate server is unavailable")
+        }
+        // ポートが空けば同じインスタンスで起動できる
+        _ = await occupied.stop().result
+        try await manager.launch().value
+        manager.shutdown()
+    }
+
+    func testLaunchThrowsWhenStoreIsLocked() {
+        let store: MemoryStore = .init()
+        store.isLocked = true
+        XCTAssertThrowsError(try CertificateManager(store: store, server: .init(port: 0)).launch())
     }
 
     // MARK: - Lifecycle

@@ -7,32 +7,39 @@
 //
 
 import Foundation
+import MudmouthCore
+import QuantumLeapLogging
 import QuantumLeapUI
 import SwiftUI
 
-public extension View {
-    @MainActor
-    @ViewBuilder
-    func addScenePhaseObserver(_ scene: ScenePhase) -> some View {
-        onChange(of: scene, perform: { newValue in
-            switch newValue {
-            case .active:
-                let manager: RequestManager = .init()
-                Task(priority: .background, operation: {
-                    try await manager.stopVPNTunnel()
-                })
-            default:
-                break
+private struct ScenePhaseObserverModifier: ViewModifier {
+    // swiftlint:disable:next attributes
+    @Environment(\.toastCenter) private var inheritedToastCenter
+    @StateObject private var localToastCenter: ToastCenter = .init()
+    let scenePhase: ScenePhase
+
+    func body(content: Content) -> some View {
+        content
+            .onChange(of: scenePhase, perform: { newValue in
+                if newValue == .active {
+                    stopVPNTunnel()
+                }
+            })
+            .toastOverlayIfNeeded(localToastCenter)
+    }
+
+    private func stopVPNTunnel() {
+        let toastCenter: ToastCenter = inheritedToastCenter ?? localToastCenter
+        Task(priority: .background, operation: {
+            do {
+                try await RequestManager().stopVPNTunnel()
+            } catch MMError.NotFound {
+                // VPNを設定していないユーザーが画面を開くたびに通るので、エラーとして表示しない
+                Logger.debug("VPN configuration is not found")
+            } catch {
+                toastCenter.showError(error)
             }
         })
-    }
-    
-    /// 引っ張って更新の結果をトーストで表示する
-    ///
-    /// 上位のViewに`.toastOverlay(_:edge:)`があればそれを利用し、なければこのView上に表示する
-    @MainActor
-    func refreshable(action: @escaping @Sendable () async throws -> Void) -> some View {
-        modifier(ThrowingRefreshModifier(action: action))
     }
 }
 
@@ -49,8 +56,7 @@ private struct ThrowingRefreshModifier: ViewModifier {
                 try await action()
                 await toastCenter.show("Success", style: .success)
             } catch let error as SPError where error == .Unauthorized {
-                let manager: RequestManager = .init()
-                try? await manager.startVPNTunnel()
+                await startVPNTunnel(toastCenter: toastCenter)
             } catch {
                 await toastCenter.showError(error)
             }
@@ -58,5 +64,33 @@ private struct ThrowingRefreshModifier: ViewModifier {
         content
             .refreshable(action: perform)
             .toastOverlayIfNeeded(localToastCenter)
+    }
+
+    /// トークンを取得し直すためにVPNを起動する
+    @MainActor
+    private func startVPNTunnel(toastCenter: ToastCenter) async {
+        do {
+            try await RequestManager().startVPNTunnel()
+        } catch {
+            toastCenter.showError(error)
+        }
+    }
+}
+
+public extension View {
+    /// アプリに戻ったときにVPNを停止する
+    ///
+    /// 停止できなかった場合は`refreshable(action:)`と同じ方法でトーストを表示する
+    @MainActor
+    func addScenePhaseObserver(_ scene: ScenePhase) -> some View {
+        modifier(ScenePhaseObserverModifier(scenePhase: scene))
+    }
+
+    /// 引っ張って更新の結果をトーストで表示する
+    ///
+    /// 上位のViewに`.toastOverlay(_:edge:)`があればそれを利用し、なければこのView上に表示する
+    @MainActor
+    func refreshable(action: @escaping @Sendable () async throws -> Void) -> some View {
+        modifier(ThrowingRefreshModifier(action: action))
     }
 }

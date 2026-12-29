@@ -117,7 +117,7 @@ internal struct AssetDownloader: Sendable {
     private func download(_ url: URL, to destination: URL) async throws {
         let (data, mimeType) = try await response(from: url)
         // 存在しないアセットに対して200でHTMLを返すサーバーがあるため、保存すると再取得されなくなってしまう
-        guard !data.isEmpty, mimeType != "text/html" else {
+        guard !data.isEmpty, mimeType != "text/html", !Self.isHTMLBody(data) else {
             throw DownloadError.unacceptableContent(url)
         }
         try Task.checkCancellation()
@@ -138,5 +138,13 @@ internal struct AssetDownloader: Sendable {
     /// 保存先フォルダ自体がバックアップの対象外なので、ファイルごとの設定は不要
     private func write(_ data: Data, to destination: URL) throws {
         try AtomicFileWriter().write(data, to: destination, options: .init(durability: .none))
+    }
+
+    private static func isHTMLBody(_ data: Data) -> Bool {
+        guard let prefix: String = .init(data: data.prefix(64), encoding: .utf8) else {
+            return false
+        }
+        let normalized: String = prefix.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        return normalized.hasPrefix("<!doctype html") || normalized.hasPrefix("<html")
     }
 }

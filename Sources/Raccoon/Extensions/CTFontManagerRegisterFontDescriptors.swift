@@ -9,6 +9,7 @@
 import CoreText
 import Foundation
 import os
+import QuantumLeapCore
 
 @available(iOS 13.0, *)
 @discardableResult
@@ -30,29 +31,24 @@ public func CTFontManagerRegisterFontDescriptors(
 
 /// Core Textのハンドラは完了までに複数回呼ばれるため、エラーを集計して`done`のときに一度だけ再開する
 internal final class FontRegistrationCompletion: Sendable {
-    private struct State {
-        var continuation: CheckedContinuation<Bool, Never>?
-        var hasErrors: Bool = false
-    }
-    
-    private let state: OSAllocatedUnfairLock<State>
-    
+    private let continuation: OneShotContinuation<Bool, Never>
+    private let hasErrors: OSAllocatedUnfairLock<Bool> = .init(initialState: false)
+
     init(continuation: CheckedContinuation<Bool, Never>) {
-        state = .init(initialState: .init(continuation: continuation))
+        self.continuation = .init(deinitFallback: { .success(false) })
+        self.continuation.install(continuation)
     }
-    
+
     func handle(errorCount: Int, done: Bool) {
-        let finished: State? = state.withLock({ state in
-            state.hasErrors = state.hasErrors || errorCount > 0
-            guard done else {
-                return nil
+        let encounteredError: Bool = hasErrors.withLock({ hasErrors in
+            if errorCount > 0 {
+                hasErrors = true
             }
-            defer { state.continuation = nil }
-            return state
+            return hasErrors
         })
-        // ロックの外で再開する
-        if let finished {
-            finished.continuation?.resume(returning: !finished.hasErrors)
+        guard done else {
+            return
         }
+        continuation.resume(returning: !encounteredError)
     }
 }

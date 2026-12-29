@@ -34,7 +34,6 @@ let package = Package(
         .package(url: "https://github.com/apple/swift-nio.git", exact: "2.64.0"),
         .package(url: "https://github.com/apple/swift-certificates.git", exact: "1.2.0"),
         .package(url: "https://github.com/stleamist/BetterSafariView.git", exact: "2.4.2"),
-        .package(url: "https://github.com/kishikawakatsumi/KeychainAccess.git", from: "4.2.2"),
         .package(url: "https://github.com/1024jp/GzipSwift.git", from: "6.0.0"),
         .package(url: "https://github.com/qtmleap/QuantumLeap.git", from: "1.5.0"),
     ],
@@ -54,8 +53,8 @@ let package = Package(
             name: "MudmouthCore",
             // Linked into the packet tunnel extension: never add a target that imports SwiftUI or UIKit (Thunder does).
             dependencies: [
-                "KeychainAccess",
                 .product(name: "Gzip", package: "GzipSwift"),
+                .product(name: "QuantumLeapKeychain", package: "QuantumLeap"),
                 .product(name: "QuantumLeapLogging", package: "QuantumLeap"),
                 .product(name: "X509", package: "swift-certificates"),
                 .product(name: "NIO", package: "swift-nio"),
@@ -77,9 +76,9 @@ let package = Package(
             name: "Firebolt",
             dependencies: [
                 "Alamofire",
-                "KeychainAccess",
                 "Mudmouth",
                 "Thunder",
+                .product(name: "QuantumLeapKeychain", package: "QuantumLeap"),
                 .product(name: "QuantumLeapLogging", package: "QuantumLeap"),
             ]),
         .testTarget(
@@ -94,12 +93,18 @@ let package = Package(
                 "Mudmouth",
                 "MudmouthCore",
                 .product(name: "Gzip", package: "GzipSwift"),
+                .product(name: "QuantumLeapKeychain", package: "QuantumLeap"),
                 .product(name: "NIO", package: "swift-nio"),
                 .product(name: "NIOHTTP1", package: "swift-nio"),
                 .product(name: "NIOEmbedded", package: "swift-nio"),
             ]),
         .testTarget(
             name: "FireboltTests",
-            dependencies: ["Firebolt", "Thunder", "Mudmouth"]),
+            dependencies: [
+                "Firebolt",
+                "Thunder",
+                "Mudmouth",
+                .product(name: "QuantumLeapKeychain", package: "QuantumLeap"),
+            ]),
     ]
 )

@@ -8,7 +8,7 @@
 
 import Combine
 import Foundation
-import KeychainAccess
+import QuantumLeapKeychain
 import QuantumLeapLogging
 
 package final class CertificateManager: ObservableObject {
@@ -22,7 +22,18 @@ package final class CertificateManager: ObservableObject {
     @Published private(set) var configuration: Configuration?
 
     package convenience init() {
-        self.init(store: Keychain.rootCertificate)
+        self.init(store: CertificateKeychainStore.rootCertificate)
+    }
+
+    convenience init(
+        keychain: any KeychainStoring,
+        synchronizedKeychain: (any KeychainStoring)? = nil,
+        server: CertificateServer = .init()
+    ) {
+        self.init(
+            store: CertificateKeychainStore(primary: keychain, synchronized: synchronizedKeychain),
+            server: server
+        )
     }
 
     init(store: any ConfigurationStoring, server: CertificateServer = .init()) {

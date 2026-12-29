@@ -7,49 +7,17 @@
 //
 
 import Foundation
-import KeychainAccess
+import QuantumLeapKeychain
 
-extension Keychain {
-    private var identifier: String {
-        "8cfd2cfbf64614c7e9f87286f076fb45a5a36605627e38a633962d524c4abefb"
-    }
-    
-    func set<T: Encodable>(value: T, key: String) throws {
-        let encoder: JSONEncoder = .init()
-        encoder.keyEncodingStrategy = .convertToSnakeCase
-        encoder.dateEncodingStrategy = .iso8601
-        let data: Data = try encoder.encode(value)
-        try set(data, key: key)
-    }
-    
-    func get<T: Decodable>(key: String) throws -> T {
-        let decoder: JSONDecoder = .init()
-        decoder.keyDecodingStrategy = .convertFromSnakeCase
-        decoder.dateDecodingStrategy = .iso8601
-        guard let data: Data = try getData(key) else {
-            throw DecodingError.valueNotFound(T.self, .init(codingPath: [], debugDescription: "Not Found"))
-        }
-        return try decoder.decode(T.self, from: data)
-    }
-    
-    func get() throws -> UserInfo {
-#if targetEnvironment(simulator)
-        try UserInfo(
-            bulletToken: SecretKeys.bulletToken,
-            gameWebToken: SecretKeys.gameWebToken,
-            version: SecretKeys.xWebViewVer,
-            userAgent: SecretKeys.userAgent
+extension SecureKeychain {
+    /// Fireboltの認証情報保存に利用する既定のKeychain設定
+    ///
+    /// 従来の`KeychainAccess.Keychain()`と同じサービス名・アクセシビリティを維持し、
+    /// 既存の保存済み認証情報をそのまま読み書きできるようにする
+    internal static var firebolt: SecureKeychain {
+        .init(
+            service: Bundle.main.bundleIdentifier ?? "Firebolt",
+            accessibility: .afterFirstUnlock
         )
-#else
-        try get(key: identifier)
-#endif
-    }
-    
-    func set(_ value: UserInfo?) throws {
-        guard let value: UserInfo = value else {
-            try remove(identifier)
-            return
-        }
-        try set(value: value, key: identifier)
     }
 }

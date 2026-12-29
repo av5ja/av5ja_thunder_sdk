@@ -112,14 +112,14 @@ extension XCTestCase {
         )
     }
 
-    static func firebolt(store: MemoryStore) -> Firebolt {
+    static func firebolt(store: any CredentialStore) -> Firebolt {
         let configuration: URLSessionConfiguration = .ephemeral
         configuration.protocolClasses = [StubURLProtocol.self]
         return .init(configuration: configuration, store: store)
     }
 
     static func firebolt() throws -> Firebolt {
-        firebolt(store: .init(try credential("token")))
+        firebolt(store: MemoryStore(try credential("token")))
     }
 
     func assertFetch(status: Int, _ verify: @escaping (any Error) -> Void) async throws {
@@ -127,7 +127,7 @@ extension XCTestCase {
         try await assertFetchFails(verify)
     }
 
-    func assertFetchFails(store: MemoryStore? = nil, _ verify: @escaping (any Error) -> Void) async throws {
+    func assertFetchFails(store: (any CredentialStore)? = nil, _ verify: @escaping (any Error) -> Void) async throws {
         let firebolt: Firebolt = try store.map({ Self.firebolt(store: $0) }) ?? Self.firebolt()
         do {
             _ = try await firebolt.fetch(CoopHistoryQuery())

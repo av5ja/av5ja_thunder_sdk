@@ -173,7 +173,7 @@ internal final class RaccoonTests: XCTestCase {
             let completion: FontRegistrationCompletion = .init(continuation: continuation)
             completion.handle(errorCount: 0, done: false)
             completion.handle(errorCount: 0, done: true)
-            completion.handle(errorCount: 0, done: true)
+            completion.handle(errorCount: 1, done: true)
         })
         XCTAssertTrue(succeeded)
 
@@ -183,6 +183,15 @@ internal final class RaccoonTests: XCTestCase {
             completion.handle(errorCount: 0, done: true)
         })
         XCTAssertFalse(failed)
+    }
+
+    /// 完了前に解放されても`false`で一度だけ再開されること
+    func testFontRegistrationResumesFalseOnDeinit() async {
+        let dropped: Bool = await withCheckedContinuation({ continuation in
+            let completion: FontRegistrationCompletion = .init(continuation: continuation)
+            completion.handle(errorCount: 0, done: false)
+        })
+        XCTAssertFalse(dropped)
     }
 
     // MARK: - String

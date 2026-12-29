@@ -6,7 +6,6 @@
 //  Copyright © 2023 Magi, Corporation. All rights reserved.
 //
 
-import Alamofire
 import Foundation
 
 public enum GameWebToken {

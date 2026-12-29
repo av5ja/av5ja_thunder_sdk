@@ -8,8 +8,6 @@
 //  Generated automatically by SplatNet3Gen, do not edit.
 //
 
-import Foundation
-
 public enum SHA256Hash: String, CaseIterable, Identifiable, Codable {
     public var id: String { rawValue }
 

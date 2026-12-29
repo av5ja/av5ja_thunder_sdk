@@ -34,13 +34,25 @@ internal struct SP3Header: Codable {
         // swiftlint:disable:next raw_value_for_camel_cased_codable_enum
         case bulletToken
         case isNoeCountry = "is_noe_country"
+
+        private static let lookupByLowercasedRawValue: [String: SP3HeaderKey] = Dictionary(
+            uniqueKeysWithValues: allCases.map({ ($0.rawValue.lowercased(), $0) })
+        )
+
+        init?(caseInsensitiveRawValue: String) {
+            guard let matched: SP3HeaderKey = Self.lookupByLowercasedRawValue[caseInsensitiveRawValue.lowercased()]
+            else {
+                return nil
+            }
+            self = matched
+        }
     }
 
     let key: SP3HeaderKey
     let value: String
 
     init?(key: String, value: String) {
-        guard let key: SP3HeaderKey = .init(rawValue: key)
+        guard let key: SP3HeaderKey = .init(caseInsensitiveRawValue: key)
         else {
             return nil
         }
@@ -56,7 +68,8 @@ extension Array where Element == SP3Header {
 
     var gameWebToken: String? {
         guard let cookie: String = first(where: { $0.key == .cookie })?.value,
-            let gameWebToken: String = cookie.capture(pattern: #"_gtoken=([\w\-_\.]*)"#, group: 1)
+            let gameWebToken: String = cookie.capture(pattern: #"_gtoken=([\w\-_\.]+)"#, group: 1),
+            !gameWebToken.isEmpty
         else {
             return nil
         }

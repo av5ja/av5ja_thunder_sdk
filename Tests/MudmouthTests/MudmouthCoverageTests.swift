@@ -269,18 +269,23 @@ internal extension MudmouthCoverageTests {
         XCTAssertNil(headers.referer)
     }
 
-    /// 現在の実装はヘッダー名の大文字と小文字を区別する
-    func testHeaderNamesAreMatchedCaseSensitively() {
+    /// ヘッダー名の大文字と小文字を区別せずに照合する
+    func testHeaderNamesAreMatchedCaseInsensitively() {
         let mixed: SP3Headers = parse([
             ("cookie", "_gtoken=abc"),
-            ("COOKIE", "_gtoken=abc"),
             ("user-agent", "agent"),
             ("X-Web-View-Ver", "6.0.0"),
             ("referer", "https://example.com"),
         ])
-        XCTAssertTrue(mixed.isEmpty)
-        XCTAssertNil(SP3Header(key: "authorization", value: "Bearer token"))
+        XCTAssertEqual(mixed.count, 4)
+        XCTAssertEqual(mixed.gameWebToken, "abc")
+        XCTAssertEqual(mixed.agent, "agent")
+        XCTAssertEqual(mixed.version, "6.0.0")
+        XCTAssertEqual(mixed.referer, "https://example.com")
+        XCTAssertEqual(parse([("COOKIE", "_gtoken=xyz")]).gameWebToken, "xyz")
+        XCTAssertEqual(SP3Header(key: "authorization", value: "Bearer token")?.key, .authorization)
         XCTAssertEqual(SP3Header(key: "Authorization", value: "Bearer token")?.key, .authorization)
+        XCTAssertEqual(SP3Header(key: "AUTHORIZATION", value: "Bearer token")?.key, .authorization)
     }
 
     func testGameWebTokenIsExtractedFromCookies() {
@@ -296,6 +301,23 @@ internal extension MudmouthCoverageTests {
         }
         XCTAssertNil(parse([("Cookie", "_dnt=1; gtoken=abc; _ga=GA1")]).gameWebToken)
         XCTAssertNil(parse([("Cookie", "")]).gameWebToken)
+    }
+
+    func testEmptyGameWebTokenReturnsNil() {
+        for cookie: String in ["_gtoken=", "_gtoken=; _dnt=1", "_dnt=1; _gtoken=", "_dnt=1; _gtoken=; other=1"] {
+            XCTAssertNil(parse([("Cookie", cookie)]).gameWebToken, cookie)
+        }
+    }
+
+    func testGameWebTokenIsExtractedAfterNonASCIICookies() {
+        let expected: String = "eyJ0.eyJz-_1.sig_-2"
+        let cookies: [String] = ["name=イカ🦑🎮👨‍👩‍👧‍👦; _gtoken=\(expected)", "note=テスト🍣🎯; lang=日本語; _gtoken=\(expected); tail=末尾"]
+        for cookie: String in cookies {
+            XCTAssertEqual(parse([("Cookie", cookie)]).gameWebToken, expected, cookie)
+        }
+        XCTAssertNil("abc".capture(pattern: "([a-z]+)", group: 2))
+        XCTAssertNil("b".capture(pattern: "(a)?(b)", group: 1))
+        XCTAssertNil("abc".capture(pattern: "[", group: 0))
     }
 
     func testBase64EncodedHeadersRoundTrip() throws {

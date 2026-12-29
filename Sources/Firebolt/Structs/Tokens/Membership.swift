@@ -6,8 +6,6 @@
 //  Copyright © 2023 Magi, Corporation. All rights reserved.
 //
 
-import Foundation
-
 internal struct Membership: Codable {
     let active: Bool
 }

@@ -97,33 +97,33 @@ open class Firebolt: Session, @unchecked Sendable {
         return try decode(T.ResponseType.self, from: await send(request.asURLRequest(data: data)))
     }
    
-    /// <#Description#>
-    /// - Returns: <#description#>
+    /// サーモンランのステージ別・オオモノ別の累計記録を取得する
+    /// - Returns: ステージ記録とオオモノ撃破記録を含むレスポンス
     open func getCoopRecord() async throws -> CoopRecordQuery.Response {
         try await dispatch(CoopRecordQuery())
     }
     
-    /// <#Description#>
-    /// - Returns: <#description#>
+    /// ブキのきろくを取得する
+    /// - Returns: ブキ記録のレスポンス
     open func getWeaponRecord() async throws -> WeaponRecordQuery.Response {
         try await dispatch(WeaponRecordQuery())
     }
     
-    /// <#Description#>
-    /// - Returns: <#description#>
+    /// サーモンランのリザルト履歴一覧を取得する
+    /// - Returns: スケジュールごとのリザルトID一覧を含むレスポンス
     open func getCoopHistory() async throws -> CoopHistoryQuery.Response {
         try await dispatch(CoopHistoryQuery())
     }
     
-    /// <#Description#>
-    /// - Parameter resultId: <#resultId description#>
-    /// - Returns: <#description#>
+    /// 指定したリザルトIDのサーモンラン詳細データをSplatNet3から取得する
+    /// - Parameter resultId: 取得対象のリザルトID
+    /// - Returns: SplatNet3から返されたリザルト詳細のJSONデータ
     open func getCoopHistoryDetail(resultId: CoopHistoryDetail.Id) async throws -> Data {
         try await fetch(CoopHistoryDetailQuery(resultId: resultId))
     }
     
-    /// <#Description#>
-    /// - Returns: <#description#>
+    /// サーモンランのスケジュール一覧を取得する
+    /// - Returns: スケジュール一覧を含むレスポンス
     open func getCoopSchedules() async throws -> CoopScheduleQuery.Response {
         try decode(CoopScheduleQuery.Response.self, from: await send(CoopScheduleQuery()))
     }

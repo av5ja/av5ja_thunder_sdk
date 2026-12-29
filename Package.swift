@@ -56,7 +56,6 @@ let package = Package(
             dependencies: [
                 "KeychainAccess",
                 .product(name: "Gzip", package: "GzipSwift"),
-                .product(name: "QuantumLeapCore", package: "QuantumLeap"),
                 .product(name: "QuantumLeapLogging", package: "QuantumLeap"),
                 .product(name: "X509", package: "swift-certificates"),
                 .product(name: "NIO", package: "swift-nio"),
@@ -81,8 +80,6 @@ let package = Package(
                 "KeychainAccess",
                 "Mudmouth",
                 "Thunder",
-                .product(name: "QuantumLeapCore", package: "QuantumLeap"),
-                .product(name: "QuantumLeapKeychain", package: "QuantumLeap"),
                 .product(name: "QuantumLeapLogging", package: "QuantumLeap"),
             ]),
         .testTarget(

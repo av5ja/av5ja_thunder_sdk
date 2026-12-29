@@ -8,7 +8,6 @@
 
 import Alamofire
 import Foundation
-import Thunder
 
 public protocol DispatchType: RequestType {
     /// バージョン

@@ -8,7 +8,6 @@
 //  Generated automatically by SplatNet3Gen, do not edit.
 //
 
-import Alamofire
 import Foundation
 import Thunder
 

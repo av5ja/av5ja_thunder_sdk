@@ -30,7 +30,7 @@ private struct ScenePhaseObserverModifier: ViewModifier {
 
     private func stopVPNTunnel() {
         let toastCenter: ToastCenter = inheritedToastCenter ?? localToastCenter
-        Task(priority: .background, operation: {
+        Task(operation: {
             do {
                 try await RequestManager().stopVPNTunnel()
             } catch MMError.NotFound {

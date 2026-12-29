@@ -6,8 +6,6 @@
 //  Copyright © 2026 Magi, Corporation. All rights reserved.
 //
 
-import Foundation
-
 extension Sequence {
     /// 同時実行数を制限しつつ並列に変換する
     ///

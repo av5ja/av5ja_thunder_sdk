@@ -6,8 +6,6 @@
 //  Copyright © 2023 Magi, Corporation. All rights reserved.
 //
 
-import Foundation
-
 public enum TokenType: String, CaseIterable, Codable {
     case SESSION_TOKEN = "session_token"
     case ID_TOKEN = "id_token"

@@ -28,7 +28,7 @@ public struct Connect: View {
 
     public var body: some View {
         Button(action: {
-            Task(priority: .background, operation: {
+            Task(operation: {
                 do {
                     switch status {
                     case .invalid, .disconnected:

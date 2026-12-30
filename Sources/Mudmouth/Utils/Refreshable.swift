@@ -54,7 +54,7 @@ private struct ThrowingRefreshModifier: ViewModifier {
         let perform: @Sendable () async -> Void = { [action] in
             do {
                 try await action()
-                await toastCenter.show("Success", style: .success)
+                await toastCenter.show(MudmouthL10n.string("mudmouth.toast.success"), style: .success)
             } catch let error as SPError where error == .Unauthorized {
                 await startVPNTunnel(toastCenter: toastCenter)
             } catch {

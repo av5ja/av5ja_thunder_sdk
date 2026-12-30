@@ -1,2 +1,17 @@
 TOKEN_CAPTURED_TITLE = "Acquisition du jeton réussie";
 TOKEN_CAPTURED_BODY = "Appuyez pour revenir à l'application";
+"mudmouth.action.install" = "Installer";
+"mudmouth.action.connect" = "Connecter";
+"mudmouth.action.disconnect" = "Déconnecter";
+"mudmouth.action.connecting" = "Connexion...";
+"mudmouth.action.disconnecting" = "Déconnexion...";
+"mudmouth.action.reasserting" = "Reconnexion...";
+"mudmouth.warning.title" = "Avertissement";
+"mudmouth.warning.regenerate_message" = "Le certificat actuel deviendra invalide et devra être réinstallé.";
+"mudmouth.warning.cancel" = "Annuler";
+"mudmouth.warning.ok" = "OK";
+"mudmouth.toast.success" = "Mis à jour";
+"mudmouth.error.not_found" = "La configuration VPN est introuvable.";
+"mudmouth.error.permission_denied" = "L'autorisation de notification est requise.";
+"mudmouth.error.invalid_certificate" = "Impossible de charger le certificat local.";
+"mudmouth.error.server_unavailable" = "Le serveur de certificats n'est pas disponible.";

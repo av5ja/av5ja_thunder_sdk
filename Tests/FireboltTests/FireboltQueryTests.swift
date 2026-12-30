@@ -67,8 +67,8 @@ internal final class FireboltQueryTests: XCTestCase {
     func testCoopScheduleQueryRequest() throws {
         let request: URLRequest = try CoopScheduleQuery().asURLRequest()
         XCTAssertEqual(request.httpMethod, "GET")
-        XCTAssertEqual(request.url?.absoluteString, "https://av5ja-dev.lemonandchan.workers.dev/v3/schedules")
-        XCTAssertEqual(request.url?.host, "av5ja-dev.lemonandchan.workers.dev")
+        XCTAssertEqual(request.url?.absoluteString, "https://api.splatnet3.com/v3/schedules")
+        XCTAssertEqual(request.url?.host, "api.splatnet3.com")
         XCTAssertEqual(request.url?.path, "/v3/schedules")
         XCTAssertEqual(request.timeoutInterval, 10)
         XCTAssertTrue((request.allHTTPHeaderFields ?? [:]).isEmpty)
@@ -79,8 +79,8 @@ internal final class FireboltQueryTests: XCTestCase {
         let results: [Data] = [Data(#"{"index":0}"#.utf8), Data(#"{"index":1}"#.utf8)]
         let request: URLRequest = try CoopResultQuery(histories: [.init(schedule: Self.schedule(id: "s"), results: results)]).asURLRequest()
         XCTAssertEqual(request.httpMethod, "POST")
-        XCTAssertEqual(request.url?.absoluteString, "https://av5ja-dev.lemonandchan.workers.dev/v3/results")
-        XCTAssertEqual(request.url?.host, "av5ja-dev.lemonandchan.workers.dev")
+        XCTAssertEqual(request.url?.absoluteString, "https://api.splatnet3.com/v3/results")
+        XCTAssertEqual(request.url?.host, "api.splatnet3.com")
         XCTAssertEqual(request.url?.path, "/v3/results")
         XCTAssertEqual(request.timeoutInterval, 10)
         XCTAssertEqual(request.allHTTPHeaderFields, ["Content-Type": "application/json"])
@@ -279,11 +279,7 @@ internal final class FireboltQueryTests: XCTestCase {
     private func assertDispatch(_ query: some DispatchType, path: String, file: StaticString = #filePath, line: UInt = #line) throws {
         let body: Data = .init(#"{"data":{}}"#.utf8)
         let request: URLRequest = try query.asURLRequest(data: body)
-        #if targetEnvironment(simulator)
         let host = "api.splatnet3.com"
-        #else
-        let host = "av5ja-dev.lemonandchan.workers.dev"
-        #endif
         XCTAssertEqual(request.httpMethod, "POST", file: file, line: line)
         XCTAssertEqual(request.url?.host, host, file: file, line: line)
         XCTAssertEqual(request.url?.path, path, file: file, line: line)

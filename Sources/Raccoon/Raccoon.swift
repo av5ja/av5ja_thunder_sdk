@@ -124,8 +124,7 @@ public enum Raccoon {
 
     /// 外部ウェブサイトからアセット情報を取得する
     private static func fetchThirdParty() async throws {
-        // swiftlint:disable:next force_unwrapping
-        let url: URL = .init(string: "https://av5ja-dev.lemonandchan.workers.dev/v1/resources")!
+        let url: URL = ThunderEndpoint.apiBaseURL.appendingPathComponent("v1/resources")
         let assetURLs: [URL] = try await JSONDecoder().decode([URL].self, from: downloader.data(from: url))
         let failures: [AssetDownloader.Failure] = try await downloader.store(assetURLs)
         report(failures, of: assetURLs.count, label: "ThirdParty")

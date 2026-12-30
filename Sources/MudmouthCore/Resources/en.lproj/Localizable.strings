@@ -1,2 +1,17 @@
 TOKEN_CAPTURED_TITLE = "Token capture successful";
 TOKEN_CAPTURED_BODY = "Tap to return to the app";
+"mudmouth.action.install" = "Install";
+"mudmouth.action.connect" = "Connect";
+"mudmouth.action.disconnect" = "Disconnect";
+"mudmouth.action.connecting" = "Connecting...";
+"mudmouth.action.disconnecting" = "Disconnecting...";
+"mudmouth.action.reasserting" = "Reconnecting...";
+"mudmouth.warning.title" = "Warning";
+"mudmouth.warning.regenerate_message" = "The current certificate will become invalid and must be reinstalled.";
+"mudmouth.warning.cancel" = "Cancel";
+"mudmouth.warning.ok" = "OK";
+"mudmouth.toast.success" = "Updated";
+"mudmouth.error.not_found" = "VPN configuration was not found.";
+"mudmouth.error.permission_denied" = "Notification permission is required.";
+"mudmouth.error.invalid_certificate" = "The local certificate could not be loaded.";
+"mudmouth.error.server_unavailable" = "Certificate server is unavailable";

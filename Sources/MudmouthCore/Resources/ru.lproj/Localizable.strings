@@ -1,2 +1,17 @@
 TOKEN_CAPTURED_TITLE = "Успешное получение токена";
 TOKEN_CAPTURED_BODY = "Нажмите, чтобы вернуться в приложение";
+"mudmouth.action.install" = "Установить";
+"mudmouth.action.connect" = "Подключить";
+"mudmouth.action.disconnect" = "Отключить";
+"mudmouth.action.connecting" = "Подключение...";
+"mudmouth.action.disconnecting" = "Отключение...";
+"mudmouth.action.reasserting" = "Повторное подключение...";
+"mudmouth.warning.title" = "Предупреждение";
+"mudmouth.warning.regenerate_message" = "Текущий сертификат станет недействительным, и его потребуется установить заново.";
+"mudmouth.warning.cancel" = "Отмена";
+"mudmouth.warning.ok" = "ОК";
+"mudmouth.toast.success" = "Обновлено";
+"mudmouth.error.not_found" = "Конфигурация VPN не найдена.";
+"mudmouth.error.permission_denied" = "Требуется разрешение на отправку уведомлений.";
+"mudmouth.error.invalid_certificate" = "Не удалось загрузить локальный сертификат.";
+"mudmouth.error.server_unavailable" = "Сервер сертификатов недоступен.";

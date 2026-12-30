@@ -1,2 +1,17 @@
 TOKEN_CAPTURED_TITLE = "Acquisizione del token riuscita";
 TOKEN_CAPTURED_BODY = "Tocca per tornare all'applicazione";
+"mudmouth.action.install" = "Installa";
+"mudmouth.action.connect" = "Connetti";
+"mudmouth.action.disconnect" = "Disconnetti";
+"mudmouth.action.connecting" = "Connessione...";
+"mudmouth.action.disconnecting" = "Disconnessione...";
+"mudmouth.action.reasserting" = "Riconnessione...";
+"mudmouth.warning.title" = "Avviso";
+"mudmouth.warning.regenerate_message" = "Il certificato attuale non sarà più valido e dovrà essere reinstallato.";
+"mudmouth.warning.cancel" = "Annulla";
+"mudmouth.warning.ok" = "OK";
+"mudmouth.toast.success" = "Aggiornato";
+"mudmouth.error.not_found" = "Configurazione VPN non trovata.";
+"mudmouth.error.permission_denied" = "È richiesta l'autorizzazione per le notifiche.";
+"mudmouth.error.invalid_certificate" = "Impossibile caricare il certificato locale.";
+"mudmouth.error.server_unavailable" = "Il server dei certificati non è disponibile.";

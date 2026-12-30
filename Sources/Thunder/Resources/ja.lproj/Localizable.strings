@@ -335,7 +335,7 @@
 /// なかま
 "CoopHistoryCrewResult" = "なかま";
 /// Waves
-"CoopHistoryWaveResult" = "Waves";
+"CoopHistoryWaveResult" = "WAVE記録";
 /// 平均
 "CoopRecordAverageScore" = "平均";
 /// この機能を利用するにはiOS16以上にアップデートする必要があります。

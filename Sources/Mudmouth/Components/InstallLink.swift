@@ -30,7 +30,7 @@ public struct InstallLink: View {
         Button(action: {
             isPresented.toggle()
         }, label: {
-            Text("Install")
+            Text(MudmouthL10n.string("mudmouth.action.install"))
         })
         .safariView(isPresented: $isPresented, content: {
             SafariView(
@@ -51,14 +51,14 @@ public struct InstallLink: View {
             isLongPressed.toggle()
         })
         .alert(
-            "Warning!",
+            MudmouthL10n.string("mudmouth.warning.title"),
             isPresented: $isLongPressed,
             actions: {
-                Button("Cancel", role: .cancel, action: {})
-                Button("OK", role: .destructive, action: regenerate)
+                Button(MudmouthL10n.string("mudmouth.warning.cancel"), role: .cancel, action: {})
+                Button(MudmouthL10n.string("mudmouth.warning.ok"), role: .destructive, action: regenerate)
             },
             message: {
-                Text("Current certificate will become invalid, do you really want to generate a new certificate?")
+                Text(MudmouthL10n.string("mudmouth.warning.regenerate_message"))
             }
         )
         .toastOverlayIfNeeded(localToastCenter)

@@ -8,6 +8,7 @@
 
 import Alamofire
 import Foundation
+import Thunder
 
 public protocol DispatchType: RequestType {
     /// バージョン
@@ -22,13 +23,7 @@ public protocol DispatchType: RequestType {
 
 public extension DispatchType {
     var targetURL: URL {
-        #if targetEnvironment(simulator)
-        // swiftlint:disable:next force_unwrapping
-        .init(string: "https://api.splatnet3.com")!
-        #else
-        // swiftlint:disable:next force_unwrapping
-        .init(string: "https://av5ja-dev.lemonandchan.workers.dev")!
-        #endif
+        ThunderEndpoint.apiBaseURL
     }
 
     var targetPath: String {

@@ -1,2 +1,17 @@
 TOKEN_CAPTURED_TITLE = "トークン取得成功";
 TOKEN_CAPTURED_BODY = "タップしてアプリに戻る";
+"mudmouth.action.install" = "インストール";
+"mudmouth.action.connect" = "接続";
+"mudmouth.action.disconnect" = "切断";
+"mudmouth.action.connecting" = "接続中...";
+"mudmouth.action.disconnecting" = "切断中...";
+"mudmouth.action.reasserting" = "再接続中...";
+"mudmouth.warning.title" = "警告";
+"mudmouth.warning.regenerate_message" = "現在の証明書は無効になり、再インストールが必要になります。";
+"mudmouth.warning.cancel" = "キャンセル";
+"mudmouth.warning.ok" = "OK";
+"mudmouth.toast.success" = "更新しました";
+"mudmouth.error.not_found" = "VPN構成が見つかりませんでした。";
+"mudmouth.error.permission_denied" = "通知の許可が必要です。";
+"mudmouth.error.invalid_certificate" = "ローカル証明書を読み込めませんでした。";
+"mudmouth.error.server_unavailable" = "証明書サーバーを利用できません。";

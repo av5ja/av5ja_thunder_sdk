@@ -1,2 +1,17 @@
 TOKEN_CAPTURED_TITLE = "Token-Erfassung erfolgreich";
 TOKEN_CAPTURED_BODY = "Tippen Sie, um zur App zurückzukehren";
+"mudmouth.action.install" = "Installieren";
+"mudmouth.action.connect" = "Verbinden";
+"mudmouth.action.disconnect" = "Trennen";
+"mudmouth.action.connecting" = "Wird verbunden...";
+"mudmouth.action.disconnecting" = "Wird getrennt...";
+"mudmouth.action.reasserting" = "Wird erneut verbunden...";
+"mudmouth.warning.title" = "Warnung";
+"mudmouth.warning.regenerate_message" = "Das aktuelle Zertifikat wird ungültig und muss neu installiert werden.";
+"mudmouth.warning.cancel" = "Abbrechen";
+"mudmouth.warning.ok" = "OK";
+"mudmouth.toast.success" = "Aktualisiert";
+"mudmouth.error.not_found" = "VPN-Konfiguration wurde nicht gefunden.";
+"mudmouth.error.permission_denied" = "Benachrichtigungsberechtigung ist erforderlich.";
+"mudmouth.error.invalid_certificate" = "Das lokale Zertifikat konnte nicht geladen werden.";
+"mudmouth.error.server_unavailable" = "Der Zertifikatsserver ist nicht verfügbar.";

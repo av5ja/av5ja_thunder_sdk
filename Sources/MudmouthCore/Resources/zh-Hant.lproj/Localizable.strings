@@ -1,2 +1,17 @@
 TOKEN_CAPTURED_TITLE = "令牌獲取成功";
 TOKEN_CAPTURED_BODY = "點擊返回應用程式";
+"mudmouth.action.install" = "安裝";
+"mudmouth.action.connect" = "連線";
+"mudmouth.action.disconnect" = "中斷連線";
+"mudmouth.action.connecting" = "正在連線...";
+"mudmouth.action.disconnecting" = "正在中斷連線...";
+"mudmouth.action.reasserting" = "正在重新連線...";
+"mudmouth.warning.title" = "警告";
+"mudmouth.warning.regenerate_message" = "目前的憑證將會失效，需要重新安裝。";
+"mudmouth.warning.cancel" = "取消";
+"mudmouth.warning.ok" = "好";
+"mudmouth.toast.success" = "已更新";
+"mudmouth.error.not_found" = "找不到 VPN 設定。";
+"mudmouth.error.permission_denied" = "需要通知權限。";
+"mudmouth.error.invalid_certificate" = "無法載入本機憑證。";
+"mudmouth.error.server_unavailable" = "憑證伺服器無法使用。";

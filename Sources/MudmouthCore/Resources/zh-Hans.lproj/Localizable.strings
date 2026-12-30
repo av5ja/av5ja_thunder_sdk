@@ -1,2 +1,17 @@
 TOKEN_CAPTURED_TITLE = "令牌获取成功";
 TOKEN_CAPTURED_BODY = "点击返回应用程序";
+"mudmouth.action.install" = "安装";
+"mudmouth.action.connect" = "连接";
+"mudmouth.action.disconnect" = "断开连接";
+"mudmouth.action.connecting" = "正在连接...";
+"mudmouth.action.disconnecting" = "正在断开连接...";
+"mudmouth.action.reasserting" = "正在重新连接...";
+"mudmouth.warning.title" = "警告";
+"mudmouth.warning.regenerate_message" = "当前证书将失效，需要重新安装。";
+"mudmouth.warning.cancel" = "取消";
+"mudmouth.warning.ok" = "好";
+"mudmouth.toast.success" = "已更新";
+"mudmouth.error.not_found" = "未找到 VPN 配置。";
+"mudmouth.error.permission_denied" = "需要通知权限。";
+"mudmouth.error.invalid_certificate" = "无法加载本地证书。";
+"mudmouth.error.server_unavailable" = "证书服务器不可用。";

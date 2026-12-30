@@ -1,2 +1,17 @@
 TOKEN_CAPTURED_TITLE = "Token-acquisitie succesvol";
 TOKEN_CAPTURED_BODY = "Tik om terug te keren naar de app";
+"mudmouth.action.install" = "Installeer";
+"mudmouth.action.connect" = "Verbind";
+"mudmouth.action.disconnect" = "Verbreek";
+"mudmouth.action.connecting" = "Verbinden...";
+"mudmouth.action.disconnecting" = "Verbinding verbreken...";
+"mudmouth.action.reasserting" = "Opnieuw verbinden...";
+"mudmouth.warning.title" = "Waarschuwing";
+"mudmouth.warning.regenerate_message" = "Het huidige certificaat wordt ongeldig en moet opnieuw worden geïnstalleerd.";
+"mudmouth.warning.cancel" = "Annuleer";
+"mudmouth.warning.ok" = "OK";
+"mudmouth.toast.success" = "Bijgewerkt";
+"mudmouth.error.not_found" = "VPN-configuratie is niet gevonden.";
+"mudmouth.error.permission_denied" = "Meldingstoestemming is vereist.";
+"mudmouth.error.invalid_certificate" = "Het lokale certificaat kon niet worden geladen.";
+"mudmouth.error.server_unavailable" = "De certificaatserver is niet beschikbaar.";

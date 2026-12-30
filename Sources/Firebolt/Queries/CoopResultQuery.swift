@@ -11,6 +11,7 @@
 import Alamofire
 import Foundation
 import Mudmouth
+import Thunder
 
 public final class CoopResultQuery: URLRequestConvertible {
     public typealias ResponseType = Response
@@ -31,7 +32,7 @@ public final class CoopResultQuery: URLRequestConvertible {
     }
 
     public func asURLRequest() throws -> URLRequest {
-        let url: URL = .init(unsafeString: "https://av5ja-dev.lemonandchan.workers.dev/v3/results")
+        let url: URL = ThunderEndpoint.apiBaseURL.appendingPathComponent("v3/results")
         var request: URLRequest = .init(url: url)
         request.method = .post
         request.timeoutInterval = TimeInterval(10)

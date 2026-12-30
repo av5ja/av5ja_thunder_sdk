@@ -19,11 +19,11 @@ public enum MMError: Error, LocalizedError {
     public var errorDescription: String? {
         switch self {
         case .NotGranted:
-            "Notification permission is not granted"
+            MudmouthL10n.string("mudmouth.error.permission_denied")
         case .NotFound:
-            "VPN configuration is not found"
+            MudmouthL10n.string("mudmouth.error.not_found")
         case .ServerUnavailable:
-            "Certificate server is unavailable"
+            MudmouthL10n.string("mudmouth.error.server_unavailable")
         }
     }
 }

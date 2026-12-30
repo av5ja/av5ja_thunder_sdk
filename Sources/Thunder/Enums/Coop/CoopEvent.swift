@@ -1,5 +1,5 @@
 //
-//  CoopEventId.swift
+//  CoopEvent.swift
 //  Thunder
 //
 //  Created by devonly on 2023/06/02.
@@ -41,25 +41,25 @@ public enum CoopEvent {
         public var rawValue: RawValue {
             switch self {
             case .WaterLevels:
-                return 0
+                0
             case .Rush:
-                return 1
+                1
             case .GoldieSeeking:
-                return 2
+                2
             case .Griller:
-                return 3
+                3
             case .TheMothership:
-                return 4
+                4
             case .Fog:
-                return 5
+                5
             case .CohockCharge:
-                return 6
+                6
             case .GiantTornado:
-                return 7
+                7
             case .MudmouthEruptions:
-                return 8
-            case .Undefined(let rawValue):
-                return rawValue
+                8
+            case let .Undefined(rawValue):
+                rawValue
             }
         }
     }

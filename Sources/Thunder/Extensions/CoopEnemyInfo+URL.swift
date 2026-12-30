@@ -20,9 +20,9 @@ extension CoopEnemyInfo.Id: URLConvertible {
     public var path: String {
         "resources/prod/v3/coop_enemy_img/"
     }
-    
+
     public var assetURL: URL? {
-        guard let index: Int = Self.allCases.firstIndex(of: self) else {
+        guard let index: Int = index else {
             return nil
         }
         return CoopEnemyInfo.Key.allCases[index].assetURL

@@ -6,7 +6,6 @@
 //  Copyright © 2023 Magi, Corporation. All rights reserved.
 //
 
-import Alamofire
 import Foundation
 
 public enum GameWebToken {
@@ -19,7 +18,7 @@ public enum GameWebToken {
         public let iat: Date
         let links: Links
     }
-    
+
     internal struct NetworkServiceAccount: Codable {
         let id: String
     }

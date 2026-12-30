@@ -2,10 +2,11 @@
 //  Font.swift
 //  Raccoon
 //
-//  Created by devonly on 2023/12/30
+//  Created by tkgstrator on 2023/12/30
 //  Copyright © 2023 Magi Corporation. All rights reserved.
 //
 
+#if canImport(UIKit)
 import Foundation
 import SwiftUI
 
@@ -16,3 +17,4 @@ public extension Font {
         Font(UIFont(type, size: size))
     }
 }
+#endif

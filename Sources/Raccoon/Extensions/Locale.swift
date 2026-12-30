@@ -12,20 +12,20 @@ extension Locale {
     static var `default`: Locale {
         .init(identifier: preferredLanguages[0])
     }
-    
+
     var regionIdentifier: String? {
         if #available(iOS 16.0, macOS 13.0, *) {
-            return region?.identifier
+            region?.identifier
         } else {
-            return regionCode
+            regionCode
         }
     }
-    
+
     var languageIdentifier: String? {
         if #available(iOS 16.0, macOS 13.0, *) {
-            return language.languageCode?.identifier
+            language.languageCode?.identifier
         } else {
-            return languageCode
+            languageCode
         }
     }
 }

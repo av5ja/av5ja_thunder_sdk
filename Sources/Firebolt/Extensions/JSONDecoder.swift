@@ -8,8 +8,8 @@
 
 import Foundation
 
-extension JSONDecoder {
-    public convenience init(dateDecodingStrategy: JSONDecoder.DateDecodingStrategy) {
+public extension JSONDecoder {
+    convenience init(dateDecodingStrategy: JSONDecoder.DateDecodingStrategy) {
         self.init()
         self.dateDecodingStrategy = dateDecodingStrategy
     }
@@ -19,7 +19,7 @@ public extension JSONDecoder.DateDecodingStrategy {
     /// 1970-01-01T00:00:00.000Z
     /// 1970-01-01T00:00:00.000+00:00
     static let atom: Self = custom {
-        try .init(try $0.singleValueContainer().decode(String.self), strategy: .iso8601)
+        try .init($0.singleValueContainer().decode(String.self), strategy: .iso8601)
     }
 }
 

@@ -2,7 +2,7 @@
 //  JWT.swift
 //  Firebolt
 //
-//  Created by devonly on 2022/11/26.
+//  Created by tkgstrator on 2022/11/26.
 //  Copyright © 2023 Magi, Corporation. All rights reserved.
 //
 
@@ -32,39 +32,35 @@ public struct JWT<T: PayloadType>: Codable {
         case RS256
     }
 
-    public init(rawValue: String) {
+    /// 不正な形式のトークンの場合は`SPError.Token(.DataCorrupted)`を投げる
+    public init(rawValue: String) throws {
         let values: [String] = rawValue.components(separatedBy: ".")
-        if values.count != 3 {
-            fatalError("Unexpected format JWT")
+        guard values.count == 3, let signature: String = values.last, !signature.isEmpty else {
+            throw SPError.Token(.DataCorrupted)
         }
-
-        let data: [Data] = values.compactMap(\.base64DecodedString).compactMap({ $0.data(using: .utf8) })
-        let decoder: JSONDecoder = .init(dateDecodingStrategy: .secondsSince1970)
+        header = try Self.decode(Header.self, from: values[0])
+        payload = try Self.decode(T.self, from: values[1])
+        self.signature = signature
         self.rawValue = rawValue
-        // swiftlint:disable:next force_try
-        self.header = try! decoder.decode(Header.self, from: data[0])
-        // swiftlint:disable:next force_try
-        self.payload = try! decoder.decode(T.self, from: data[1])
-        self.signature = values[2]
+    }
+
+    private static func decode<U: Decodable>(_ type: U.Type, from segment: String) throws -> U {
+        guard let stringValue: String = segment.base64DecodedString else {
+            throw SPError.Token(.DataCorrupted)
+        }
+        let decoder: JSONDecoder = .init(dateDecodingStrategy: .secondsSince1970)
+        do {
+            return try decoder.decode(type, from: Data(stringValue.utf8))
+        } catch {
+            throw SPError.Token(.DataCorrupted)
+        }
     }
 }
 
 public extension JWT {
     init(from decoder: Decoder) throws {
         let container = try decoder.singleValueContainer()
-        let rawValue: String = try container.decode(String.self)
-        let values: [String] = rawValue.components(separatedBy: ".")
-
-        if values.count != 3 {
-            throw SPError.Token(.DataCorrupted)
-        }
-
-        let data: [Data] = values.compactMap(\.base64DecodedString).compactMap({ $0.data(using: .utf8) })
-        let decoder: JSONDecoder = .init(dateDecodingStrategy: .secondsSince1970)
-        self.rawValue = rawValue
-        self.header = try decoder.decode(Header.self, from: data[0])
-        self.payload = try decoder.decode(T.self, from: data[1])
-        self.signature = values[2]
+        try self.init(rawValue: container.decode(String.self))
     }
 
     func encode(to encoder: Encoder) throws {

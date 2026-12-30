@@ -8,10 +8,6 @@
 //  Generated automatically by SplatNet3Gen, do not edit.
 //
 
-import Alamofire
-import Foundation
-import Thunder
-
 internal final class HistoryRecordQuery: RequestType {
     typealias ResponseType = Response
 
@@ -19,6 +15,5 @@ internal final class HistoryRecordQuery: RequestType {
 
     init() {}
 
-    struct Response: Codable {
-    }
+    struct Response: Codable {}
 }

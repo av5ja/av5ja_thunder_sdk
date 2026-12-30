@@ -10,8 +10,6 @@
 
 import Foundation
 
-extension CoopEnemyInfo.Id {
-    public static var regular: AllCases {
-        allCases.filter({ $0.rawValue <= 20 })
-    }
+public extension CoopEnemyInfo.Id {
+    static let regular: AllCases = allCases.filter { $0.rawValue <= 20 }
 }

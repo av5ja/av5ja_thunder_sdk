@@ -19,30 +19,30 @@ extension NEVPNStatus: CustomStringConvertible {
     public var description: String {
         switch self {
         case .invalid:
-            return "Invalid"
+            "Invalid"
         case .disconnected:
-            return "Disconnected"
+            "Disconnected"
         case .connecting:
-            return "Connecting"
+            "Connecting"
         case .connected:
-            return "Connected"
+            "Connected"
         case .reasserting:
-            return "Reasserting"
+            "Reasserting"
         case .disconnecting:
-            return "Disconnecting"
+            "Disconnecting"
         @unknown default:
-            fatalError("Unknown value")
+            "Unknown"
         }
     }
 
     var action: String {
         switch self {
         case .invalid, .disconnected:
-            return "Connect"
+            "Connect"
         case .connected:
-            return "Disconnect"
+            "Disconnect"
         default:
-            return description
+            description
         }
     }
 }

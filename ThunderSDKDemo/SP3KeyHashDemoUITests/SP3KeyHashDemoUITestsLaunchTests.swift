@@ -1,5 +1,5 @@
 //
-//  ThunderDemoUITestsLaunchTests.swift
+//  SP3KeyHashDemoUITestsLaunchTests.swift
 //  ThunderDemoUITests
 //
 //  Created by devonly on 2024/05/06.
@@ -8,7 +8,6 @@
 import XCTest
 
 final class SP3KeyHashDemoUITestsLaunchTests: XCTestCase {
-
     override class var runsForEachTargetApplicationUIConfiguration: Bool {
         true
     }
@@ -17,7 +16,7 @@ final class SP3KeyHashDemoUITestsLaunchTests: XCTestCase {
         continueAfterFailure = false
     }
 
-    func testLaunch() throws {
+    func testLaunch() {
         let app = XCUIApplication()
         app.launch()
 

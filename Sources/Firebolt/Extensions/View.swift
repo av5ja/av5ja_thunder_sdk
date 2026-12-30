@@ -8,8 +8,6 @@
 //  Generated automatically by SplatNet3Gen, do not edit.
 //
 
-import Foundation
 import SwiftUI
 
-extension View {
-}
+extension View {}

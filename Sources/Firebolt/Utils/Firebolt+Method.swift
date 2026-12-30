@@ -6,8 +6,4 @@
 //  Copyright © 2021 Magi, Corporation. All rights reserved.
 //
 
-import Alamofire
-import Foundation
-
-extension Firebolt {
-}
+extension Firebolt {}

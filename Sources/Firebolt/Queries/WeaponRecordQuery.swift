@@ -8,9 +8,6 @@
 //  Generated automatically by SplatNet3Gen, do not edit.
 //
 
-import Alamofire
-import Foundation
-
 public final class WeaponRecordQuery: DispatchType {
     public typealias ResponseType = Response
 
@@ -18,7 +15,7 @@ public final class WeaponRecordQuery: DispatchType {
     public let hash: SHA256Hash = .WeaponRecordQuery
 
     init() {}
-    
+
     public struct Response: Codable {
 //        public let assetURLs: [URL]
     }

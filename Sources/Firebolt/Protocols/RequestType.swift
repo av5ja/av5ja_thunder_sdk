@@ -8,7 +8,6 @@
 
 import Alamofire
 import Foundation
-import Thunder
 
 public protocol RequestType: URLRequestConvertible {
     associatedtype ResponseType: Codable
@@ -23,7 +22,7 @@ public protocol RequestType: URLRequestConvertible {
     /// 基本となるURL
     var baseURL: URL { get }
     /// SHA256Hash
-    var hash: SHA256Hash { get}
+    var hash: SHA256Hash { get }
     /// エンコーディング方式
     var encoding: ParameterEncoding { get }
 }
@@ -32,22 +31,22 @@ public extension RequestType {
     var baseURL: URL {
         .init(unsafeString: "https://api.lp1.av5ja.srv.nintendo.net/")
     }
-    
+
     var path: String {
         "api/graphql"
     }
-    
+
     var method: HTTPMethod {
         .post
     }
-    
+
     /// パラメータのエンコード方式
     var encoding: ParameterEncoding {
         switch method {
         case .post, .put, .patch:
-            return JSONEncoding.default
+            JSONEncoding.default
         default:
-            return URLEncoding.queryString
+            URLEncoding.queryString
         }
     }
 

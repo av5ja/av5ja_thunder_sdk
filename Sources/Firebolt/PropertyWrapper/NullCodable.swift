@@ -6,10 +6,8 @@
 //  Copyright © 2021 Magi, Corporation. All rights reserved.
 //
 
-import Foundation
-
 @propertyWrapper
-public struct NullCodable<T>: Codable where T: Codable {
+public struct NullCodable<T: Codable>: Codable {
     public var wrappedValue: T?
 
     public init(wrappedValue: T?) {

@@ -1,5 +1,5 @@
 //
-//  CoopEventId+String.swift
+//  CoopEvent+String.swift
 //  Thunder
 //
 //  Created by devonly on 2023/06/02.

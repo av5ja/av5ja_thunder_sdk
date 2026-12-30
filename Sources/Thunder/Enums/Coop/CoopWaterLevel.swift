@@ -2,7 +2,7 @@
 //  CoopWaterLevel.swift
 //  Thunder
 //
-//  Created by devonly on 2023/01/30.
+//  Created by tkgstrator on 2023/01/30.
 //  Copyright © 2023 Magi, Corporation. All rights reserved.
 //
 //  Generated automatically by SplatNet3Gen, do not edit.
@@ -15,7 +15,7 @@ public enum CoopWaterLevel {
     public enum Id: UndefinedRawRepresentable {
         public typealias RawValue = Int
 
-        public static var allCases: AllCases = [
+        public static let allCases: AllCases = [
             .LowTide,
             .NormalTide,
             .HighTide,
@@ -24,13 +24,13 @@ public enum CoopWaterLevel {
         public var rawValue: RawValue {
             switch self {
             case .LowTide:
-                return 0
+                0
             case .NormalTide:
-                return 1
+                1
             case .HighTide:
-                return 2
-            case .Undefined(let rawValue):
-                return rawValue
+                2
+            case let .Undefined(rawValue):
+                rawValue
             }
         }
 

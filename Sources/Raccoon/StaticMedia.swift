@@ -2,11 +2,12 @@
 //  StaticMedia.swift
 //  Raccoon
 //
-//  Created by devonly on 2023/12/30
+//  Created by tkgstrator on 2023/12/30
 //  Copyright © 2023 Magi Corporation. All rights reserved.
 //
 
 import Foundation
+import Thunder
 
 public protocol StaticMedia: RawRepresentable, CaseIterable, Identifiable where RawValue == String {
     static var baseURL: URL { get }
@@ -15,23 +16,24 @@ public protocol StaticMedia: RawRepresentable, CaseIterable, Identifiable where 
 
 public extension StaticMedia {
     var id: RawValue { rawValue }
-    
+
     /// ローカル読み込み用のURL
     static var baseURL: URL {
-        // swiftlint:disable:next force_unwrapping
-        FileManager.default.urls(for: .documentDirectory, in: .userDomainMask).first!
+        AssetCache.directory
     }
-   
+
     /// ローカル読み込み用のURL
     var path: String {
         "static/media"
     }
-   
+
     /// ローカル読み込み用のURL
     var assetURL: URL {
-        Self.baseURL.appendingPathComponent(path).appendingPathComponent(rawValue)
+        Self.baseURL
+            .appendingPathComponent(path, isDirectory: true)
+            .appendingPathComponent(rawValue, isDirectory: false)
     }
-    
+
     init?(rawValue: String) {
         guard let value = Self.allCases.first(where: { $0.rawValue == rawValue }) else {
             return nil

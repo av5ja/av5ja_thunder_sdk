@@ -2,7 +2,7 @@
 //  CoopGrade+Id.swift
 //  Thunder
 //
-//  Created by devonly on 2024/05/05.
+//  Created by tkgstrator on 2024/05/05.
 //  Copyright © 2024 Magi, Corporation. All rights reserved.
 //
 //  Generated automatically by SplatNet3Gen, do not edit.
@@ -15,42 +15,40 @@ public extension CoopGrade {
     enum Id: UndefinedRawRepresentable, InternalCode {
         public typealias RawValue = Int
 
-        public static var allCases: [CoopGrade.Id] {
-            [
-                .Grade00,
-                .Grade01,
-                .Grade02,
-                .Grade03,
-                .Grade04,
-                .Grade05,
-                .Grade06,
-                .Grade07,
-                .Grade08,
-            ]
-        }
+        public static let allCases: [CoopGrade.Id] = [
+            .Grade00,
+            .Grade01,
+            .Grade02,
+            .Grade03,
+            .Grade04,
+            .Grade05,
+            .Grade06,
+            .Grade07,
+            .Grade08,
+        ]
 
         public var rawValue: RawValue {
             switch self {
             case .Grade00:
-                return 0
+                0
             case .Grade01:
-                return 1
+                1
             case .Grade02:
-                return 2
+                2
             case .Grade03:
-                return 3
+                3
             case .Grade04:
-                return 4
+                4
             case .Grade05:
-                return 5
+                5
             case .Grade06:
-                return 6
+                6
             case .Grade07:
-                return 7
+                7
             case .Grade08:
-                return 8
-            case .Undefined(let rawValue):
-                return rawValue
+                8
+            case let .Undefined(rawValue):
+                rawValue
             }
         }
 
@@ -66,4 +64,3 @@ public extension CoopGrade {
         case Undefined(RawValue)
     }
 }
- 

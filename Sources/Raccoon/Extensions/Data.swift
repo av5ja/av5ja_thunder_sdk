@@ -14,14 +14,14 @@ extension Data {
         case MD5
         case SHA1
     }
-    
+
     /// Hex hash string
     func hash(_ algorithm: Algorithm) -> String {
         switch algorithm {
         case .MD5:
-            return Insecure.MD5.hash(data: self).map({ String(format: "%02x", $0) }).joined()
+            Insecure.MD5.hash(data: self).map { String(format: "%02x", $0) }.joined()
         case .SHA1:
-            return Insecure.SHA1.hash(data: self).map({ String(format: "%02x", $0) }).joined()
+            Insecure.SHA1.hash(data: self).map { String(format: "%02x", $0) }.joined()
         }
     }
 }

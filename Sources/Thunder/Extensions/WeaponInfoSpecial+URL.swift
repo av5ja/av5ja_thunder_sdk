@@ -20,9 +20,9 @@ extension WeaponInfoSpecial.Id: URLConvertible {
     public var path: String {
         "resources/prod/v3/special_img/blue"
     }
-    
+
     public var assetURL: URL? {
-        guard let index: Int = WeaponInfoSpecial.Id.allCases.firstIndex(of: self) else {
+        guard let index: Int = index else {
             return WeaponInfoSpecial.Key.RandomGreen.assetURL
         }
         return WeaponInfoSpecial.Key.allCases[index].assetURL

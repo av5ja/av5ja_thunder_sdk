@@ -2,29 +2,27 @@
 //  RequestManager.swift
 //  Mudmouth
 //
-//  Created by devonly on 2022/11/26.
+//  Created by tkgstrator on 2022/11/26.
 //  Copyright © 2023 Magi, Corporation. All rights reserved.
 //
 
-import DequeModule
+import Combine
 import Foundation
+import MudmouthCore
 import NetworkExtension
-import NIOCore
-import NIOHTTP1
-import NIOPosix
-import NIOSSL
-import OSLog
-import SwiftUI
 import UserNotifications
+#if canImport(UIKit)
+import UIKit
+#endif
 
-internal final class RequestManager: CertificateManager {
+internal final class RequestManager: ObservableObject {
+    @MainActor private static var activeVPNStartCount: Int = 0
+    @MainActor internal static var isStartingVPN: Bool { activeVPNStartCount > 0 }
+
+    private let certificateManager: CertificateManager = .init()
     // swiftlint:disable:next force_unwrapping
     private let bundleIdentifier: String = "\(Bundle.main.bundleIdentifier!).packetTunnel"
-    
-    override init() {
-        super.init()
-    }
-    
+
     @MainActor
     func saveToPreferences() async throws {
         let granted: Bool = try await requestAuthorization()
@@ -51,28 +49,80 @@ internal final class RequestManager: CertificateManager {
     }
 
     /// VPNサーバー起動
-    /// - Parameters:
-    ///   - provider: <#provider description#>
-    ///   - configuration: <#configuration description#>
-    ///   - completion: <#completion description#>
     @MainActor
     func startVPNTunnel() async throws {
-        guard let provider: NETunnelProviderManager = try await loadAllFromPreferences()
-        else {
+        Self.activeVPNStartCount += 1
+        defer { Self.activeVPNStartCount = max(0, Self.activeVPNStartCount - 1) }
+        let provider: NETunnelProviderManager
+        if let existing: NETunnelProviderManager = try await loadAllFromPreferences() {
+            provider = existing
+        } else {
             try await saveToPreferences()
-            return
+            guard let created: NETunnelProviderManager = try await loadAllFromPreferences()
+            else {
+                throw MMError.NotFound
+            }
+            #if canImport(UIKit)
+            await waitUntilActiveIfNeeded()
+            #endif
+            provider = created
         }
         let encoder: JSONEncoder = .init()
-        provider.isEnabled = true
-        try await provider.saveToPreferences()
-        let certificate = configuration.generate()
-        let data: Data = try encoder.encode(configuration.generate())
+        if !provider.isEnabled {
+            provider.isEnabled = true
+            try await provider.saveToPreferences()
+            try await provider.loadFromPreferences()
+        }
+        // VPN側にはルート証明書の秘密鍵を渡さず、署名したサーバー証明書だけを渡す
+        let data: Data = try encoder.encode(certificateManager.load().generate())
         try provider.connection.startVPNTunnel(options: [
-            NEVPNConnectionStartOptionPassword: data as NSObject
+            NEVPNConnectionStartOptionPassword: data as NSObject,
         ])
+        #if canImport(UIKit)
         UINotificationFeedbackGenerator().notificationOccurred(.success)
-        await UIApplication.shared.open(.init(unsafeString: "com.nintendo.znca://znca/game/4834290508791808"))
+        if let url: URL = .init(string: "com.nintendo.znca://znca/game/4834290508791808") {
+            await UIApplication.shared.open(url)
+        }
+        #endif
     }
+
+    #if canImport(UIKit)
+    @MainActor
+    private func waitUntilActiveIfNeeded(timeout: Duration = .seconds(2)) async {
+        guard UIApplication.shared.applicationState != .active else {
+            return
+        }
+        let notifications: AsyncStream<Void> = .init { continuation in
+            let observer: any NSObjectProtocol = NotificationCenter.default.addObserver(
+                forName: UIApplication.didBecomeActiveNotification,
+                object: nil,
+                queue: .main,
+                using: { _ in
+                    continuation.yield()
+                    continuation.finish()
+                }
+            )
+            continuation.onTermination = { _ in
+                NotificationCenter.default.removeObserver(observer)
+            }
+        }
+        guard UIApplication.shared.applicationState != .active else {
+            return
+        }
+        await withTaskGroup(of: Void.self) { group in
+            group.addTask {
+                for await _ in notifications {
+                    return
+                }
+            }
+            group.addTask {
+                try? await Task.sleep(for: timeout)
+            }
+            await group.next()
+            group.cancelAll()
+        }
+    }
+    #endif
 
     /// VPNサーバー停止
     @MainActor
@@ -82,7 +132,9 @@ internal final class RequestManager: CertificateManager {
             throw MMError.NotFound
         }
         provider.connection.stopVPNTunnel()
+        #if canImport(UIKit)
         UINotificationFeedbackGenerator().notificationOccurred(.warning)
+        #endif
     }
 
     private func requestAuthorization() async throws -> Bool {

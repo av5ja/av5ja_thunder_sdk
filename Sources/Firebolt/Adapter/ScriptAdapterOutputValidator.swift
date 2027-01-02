@@ -16,7 +16,9 @@ internal struct PinnedKey: Sendable {
     /// リリース用の公開鍵。空の場合は署名を検証できないので、リモート更新は行われない
     ///
     /// RFC 8032のテストベクターなど、秘密鍵が公開されている鍵を追加してはならない
-    static let production: [PinnedKey] = []
+    static let production: [PinnedKey] = [
+        .init(id: "prod-2027-01", rawPublicKeyBase64: "ebnt1zjaUwgD7rPysftE/RcR4Y6O3EzVJ/Wg22VcVYU="),
+    ]
 
     let id: String
     let rawPublicKeyBase64: String

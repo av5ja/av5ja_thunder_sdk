@@ -10,6 +10,7 @@ import CryptoKit
 @testable import Firebolt
 import Foundation
 import Mudmouth
+import Thunder
 import XCTest
 
 private struct Rejection<Input> {
@@ -70,10 +71,6 @@ internal final class ScriptAdapterStoreTests: XCTestCase {
         XCTAssertEqual(try verifier.verify(manifest).version, SemVer("1.1.0"))
         XCTAssertNoThrow(try verifier.verify(script, manifest: manifest))
         XCTAssertThrowsError(try verifier.verify(script + Data([0x0A]), manifest: manifest))
-    }
-
-    func testProductionKeysNeverContainThePublicTestKey() {
-        XCTAssertFalse(PinnedKey.production.contains { $0.rawPublicKeyBase64 == AdapterSandbox.publicKeyBase64 })
     }
 
     // MARK: - Install and cold load
@@ -239,7 +236,7 @@ internal final class ScriptAdapterStoreTests: XCTestCase {
             .init("adapterVersion", .invalidManifest, AdapterRelease.script("1.1.1")),
             .init("unknown query", .invalidOutput, AdapterRelease.script("1.1.0", replacing: [("WeaponRecordQuery: \"", "UnknownQuery: \"")])),
             .init("query hash", .invalidOutput, AdapterRelease.script("1.1.0", replacing: [("56f989a59643", "ZZf989a59643")])),
-            .init("golden", .validationFailed, AdapterRelease.script("1.1.0", replacing: [("0x67452301", "0x67452300")])),
+            .init("golden", .validationFailed, AdapterRelease.script("1.1.0", replacing: [("1732584193", "1732584192")])),
         ]
         for rejection in cases {
             try await assertRejected(rejection.fault, rejection.name) { server in
@@ -300,5 +297,45 @@ internal final class ScriptAdapterStoreTests: XCTestCase {
         XCTAssertFalse(FileManager.default.fileExists(atPath: sandbox.envelopeURL.path), name, line: line)
         let current: AdapterGeneration = try await store.currentGeneration()
         XCTAssertEqual(current.source, .bundled, name, line: line)
+    }
+}
+
+// MARK: - Production keys
+
+internal extension ScriptAdapterStoreTests {
+    func testProductionKeysNeverContainThePublicTestKey() {
+        XCTAssertTrue(PinnedKey.production.contains { $0.id == "prod-2027-01" })
+        XCTAssertFalse(PinnedKey.production.contains { $0.rawPublicKeyBase64 == AdapterSandbox.publicKeyBase64 })
+    }
+
+    func testEmptyPinnedKeysDisableRemoteUpdates() async throws {
+        var configuration: ScriptAdapterStore.Configuration = try sandbox.configuration()
+        configuration.pinnedKeys = []
+        try publish("1.1.0")
+        let outcome: AdapterRefreshOutcome = await ScriptAdapterStore(configuration: configuration).refreshIfNeeded()
+        XCTAssertEqual(outcome, .disabled)
+        XCTAssertTrue(server.requests.isEmpty)
+    }
+
+    func testPublishedReleaseVerifiesAgainstProductionKeys() throws {
+        let directory: URL = .init(fileURLWithPath: #filePath)
+            .deletingLastPathComponent()
+            .deletingLastPathComponent()
+            .deletingLastPathComponent()
+            .appendingPathComponent("dist/adapter/v1", isDirectory: true)
+        let manifestFile: URL = directory.appendingPathComponent("manifest.json", isDirectory: false)
+        let scriptFile: URL = directory.appendingPathComponent("splatnet3-adapter.js", isDirectory: false)
+        try XCTSkipUnless(
+            [manifestFile, scriptFile].allSatisfy { FileManager.default.fileExists(atPath: $0.path) },
+            "dist/adapter/v1 has not been published"
+        )
+        let manifest: ScriptAdapterManifest = try JSONDecoder().decode(ScriptAdapterManifest.self, from: Data(contentsOf: manifestFile))
+        let verifier: ScriptAdapterVerifier = .init(
+            pinnedKeys: PinnedKey.production,
+            sdkVersion: Firebolt.sdkVersion,
+            manifestURL: ThunderEndpoint.defaultAdapterManifestURL
+        )
+        XCTAssertNoThrow(try verifier.verify(manifest))
+        XCTAssertNoThrow(try verifier.verify(Data(contentsOf: scriptFile), manifest: manifest))
     }
 }

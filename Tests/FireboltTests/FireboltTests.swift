@@ -299,7 +299,7 @@ internal final class FireboltTests: XCTestCase {
         XCTAssertEqual(server.paths.filter { $0 == AdapterSandbox.manifestPath }.count, 1)
 
         // ハッシュに対応した版が配信されると成功する
-        let table = "const WEAPON_HASH_TO_ID = Object.freeze({"
+        let table = "var WEAPON_HASH_TO_ID = Object.freeze({"
         let script: Data = try AdapterRelease.script("1.1.0", replacing: [(table, "\(table)\n\"\(hash)\": 0,")])
         try AdapterRelease(version: "1.1.0", script: script).publish(to: server)
         sandbox.clock.withValue { $0 += 301 }

@@ -113,3 +113,6 @@ iOSInjectionProject/
 .env
 .env.*
 !.env.example
+
+### Adapter (TypeScript / Bun) ###
+node_modules/

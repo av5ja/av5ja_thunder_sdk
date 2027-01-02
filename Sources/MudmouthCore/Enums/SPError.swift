@@ -127,6 +127,8 @@ extension SPError: LocalizedError {
             nil
         case .StatusCode:
             nil
+        case .Unauthorized:
+            "Session expired. Reconnect via the Nintendo Switch App."
         default:
             nil
         }

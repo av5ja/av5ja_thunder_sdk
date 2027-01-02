@@ -55,4 +55,10 @@ internal final class SPErrorTests: XCTestCase {
         XCTAssertEqual(SPError.StatusCode(nil, 429).httpStatusCode, 429)
         XCTAssertNil(SPError.Unauthorized.httpStatusCode)
     }
+
+    func testUnauthorizedHasReadableDescription() {
+        let description: String = SPError.Unauthorized.localizedDescription
+        XCTAssertFalse(description.isEmpty)
+        XCTAssertFalse(description.contains("SPError error 12"), description)
+    }
 }

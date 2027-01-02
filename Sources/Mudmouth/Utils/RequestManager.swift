@@ -15,6 +15,14 @@ import UserNotifications
 import UIKit
 #endif
 
+public enum MudmouthTunnel {
+    /// Starts the Mudmouth VPN tunnel and opens SplatNet 3 in the Nintendo Switch App.
+    @MainActor
+    public static func startAndOpenSwitchApp() async throws {
+        try await RequestManager().startVPNTunnel()
+    }
+}
+
 internal final class RequestManager: ObservableObject {
     @MainActor private static var activeVPNStartCount: Int = 0
     @MainActor internal static var isStartingVPN: Bool { activeVPNStartCount > 0 }

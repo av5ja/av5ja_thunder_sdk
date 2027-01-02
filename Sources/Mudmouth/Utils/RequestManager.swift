@@ -15,8 +15,17 @@ import UserNotifications
 import UIKit
 #endif
 
+public enum MudmouthTunnel {
+    /// Starts the Mudmouth VPN tunnel and opens SplatNet 3 in the Nintendo Switch App.
+    @MainActor
+    public static func startAndOpenSwitchApp() async throws {
+        try await RequestManager().startVPNTunnel()
+    }
+}
+
 internal final class RequestManager: ObservableObject {
     @MainActor private static var activeVPNStartCount: Int = 0
+    @MainActor private static var lastVPNStartTime: ContinuousClock.Instant?
     @MainActor internal static var isStartingVPN: Bool { activeVPNStartCount > 0 }
 
     private let certificateManager: CertificateManager = .init()
@@ -51,6 +60,11 @@ internal final class RequestManager: ObservableObject {
     /// VPNサーバー起動
     @MainActor
     func startVPNTunnel() async throws {
+        let now: ContinuousClock.Instant = .now
+        if let lastStart: ContinuousClock.Instant = Self.lastVPNStartTime,
+           lastStart.duration(to: now) < .seconds(3) {
+            return
+        }
         Self.activeVPNStartCount += 1
         defer { Self.activeVPNStartCount = max(0, Self.activeVPNStartCount - 1) }
         let provider: NETunnelProviderManager
@@ -78,6 +92,7 @@ internal final class RequestManager: ObservableObject {
         try provider.connection.startVPNTunnel(options: [
             NEVPNConnectionStartOptionPassword: data as NSObject,
         ])
+        Self.lastVPNStartTime = .now
         #if canImport(UIKit)
         UINotificationFeedbackGenerator().notificationOccurred(.success)
         if let url: URL = .init(string: "com.nintendo.znca://znca/game/4834290508791808") {

@@ -89,6 +89,11 @@ let package = Package(
                 "Thunder",
                 .product(name: "QuantumLeapKeychain", package: "QuantumLeap"),
                 .product(name: "QuantumLeapLogging", package: "QuantumLeap"),
+            ],
+            // `Resources`ディレクトリごとコピーするとiOSのcodesignに失敗するので、個別に指定する
+            resources: [
+                .copy("Resources/splatnet3-adapter.js"),
+                .copy("Resources/Golden"),
             ]
         ),
         .testTarget(

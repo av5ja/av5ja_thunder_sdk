@@ -87,6 +87,63 @@ internal final class ThunderEndpointTests: XCTestCase {
         XCTAssertEqual(ThunderEndpoint.resolveAPIBaseURL(bundle: bundle).absoluteString, "https://plist-api.example.com")
     }
 
+    func testAdapterManifestURLAcceptsOnlyPlainHTTPSOverrides() throws {
+        XCTAssertEqual(ThunderEndpoint.defaultAdapterManifestURL.absoluteString, "https://api.splatnet3.com/v3/adapter/v1/manifest.json")
+        XCTAssertEqual(ThunderEndpoint.adapterManifestURL, ThunderEndpoint.defaultAdapterManifestURL)
+        let rejected: [String] = [
+            "http://adapter.example.com/manifest.json",
+            "ftp://adapter.example.com/manifest.json",
+            "https://user:password@adapter.example.com/manifest.json",
+            "https://adapter.example.com/manifest.json#fragment",
+            "/manifest.json",
+        ]
+        for value in rejected {
+            try ThunderEndpoint.configure(adapterManifestURL: XCTUnwrap(URL(string: value)))
+            XCTAssertEqual(ThunderEndpoint.adapterManifestURL, ThunderEndpoint.defaultAdapterManifestURL, value)
+        }
+
+        let override: URL = try XCTUnwrap(URL(string: "https://adapter.example.com/manifest.json"))
+        ThunderEndpoint.configure(adapterManifestURL: override)
+        XCTAssertEqual(ThunderEndpoint.adapterManifestURL, override)
+        ThunderEndpoint.configure()
+        XCTAssertEqual(ThunderEndpoint.adapterManifestURL, override)
+        ThunderEndpoint.reset()
+        XCTAssertEqual(ThunderEndpoint.adapterManifestURL, ThunderEndpoint.defaultAdapterManifestURL)
+    }
+
+    func testAllowedAdapterURLIsPinnedToManifestOrigin() throws {
+        let manifest: URL = try XCTUnwrap(URL(string: "https://adapter.example.com/v1/manifest.json"))
+        for value in ["https://adapter.example.com/other.js", "https://ADAPTER.example.com:443/other.js"] {
+            XCTAssertTrue(try ThunderEndpoint.isAllowedAdapterURL(XCTUnwrap(URL(string: value)), manifestURL: manifest), value)
+        }
+        let rejected: [String] = [
+            "http://adapter.example.com/a.js",
+            "https://adapter.example.com:444/a.js",
+            "https://adapter.example.com.evil.example/a.js",
+            "https://api.splatnet3.com/a.js",
+            "https://user@adapter.example.com/a.js",
+            "https://adapter.example.com/a.js#fragment",
+        ]
+        for value in rejected {
+            XCTAssertFalse(try ThunderEndpoint.isAllowedAdapterURL(XCTUnwrap(URL(string: value)), manifestURL: manifest), value)
+        }
+    }
+
+    func testAdapterManifestURLFromInfoPlistRequiresHTTPS() throws {
+        for (value, isAccepted) in [("https://plist.example.com/manifest.json", true), ("http://plist.example.com/manifest.json", false)] {
+            let bundleURL: URL = FileManager.default.temporaryDirectory
+                .appendingPathComponent("ThunderEndpoint-\(UUID().uuidString).bundle", isDirectory: true)
+            addTeardownBlock { try? FileManager.default.removeItem(at: bundleURL) }
+            let infoPlistURL: URL = bundleURL.appendingPathComponent("Contents/Info.plist", isDirectory: false)
+            try FileManager.default.createDirectory(at: infoPlistURL.deletingLastPathComponent(), withIntermediateDirectories: true)
+            let plist: [String: Any] = ["CFBundleIdentifier": "com.example.adapter", ThunderEndpoint.adapterManifestURLInfoKey: value]
+            try PropertyListSerialization.data(fromPropertyList: plist, format: .xml, options: 0).write(to: infoPlistURL)
+
+            let resolved: URL = try ThunderEndpoint.resolveAdapterManifestURL(bundle: XCTUnwrap(Bundle(url: bundleURL)))
+            XCTAssertEqual(resolved.absoluteString, isAccepted ? value : ThunderEndpoint.defaultAdapterManifestURL.absoluteString)
+        }
+    }
+
     func testValidatedHTTPURLRejectsInvalidValues() {
         XCTAssertEqual(ThunderEndpoint.validatedHTTPURL(from: " https://api.splatnet3.com ")?.absoluteString, "https://api.splatnet3.com")
         XCTAssertEqual(ThunderEndpoint.validatedHTTPURL(from: "http://127.0.0.1:8080")?.absoluteString, "http://127.0.0.1:8080")

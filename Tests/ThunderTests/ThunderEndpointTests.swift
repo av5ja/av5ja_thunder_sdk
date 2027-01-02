@@ -88,7 +88,10 @@ internal final class ThunderEndpointTests: XCTestCase {
     }
 
     func testAdapterManifestURLAcceptsOnlyPlainHTTPSOverrides() throws {
-        XCTAssertEqual(ThunderEndpoint.defaultAdapterManifestURL.absoluteString, "https://api.splatnet3.com/v3/adapter/v1/manifest.json")
+        XCTAssertEqual(
+            ThunderEndpoint.defaultAdapterManifestURL.absoluteString,
+            "https://raw.githubusercontent.com/av5ja/av5ja_thunder_sdk/master/dist/adapter/v1/manifest.json"
+        )
         XCTAssertEqual(ThunderEndpoint.adapterManifestURL, ThunderEndpoint.defaultAdapterManifestURL)
         let rejected: [String] = [
             "http://adapter.example.com/manifest.json",
@@ -126,6 +129,21 @@ internal final class ThunderEndpointTests: XCTestCase {
         ]
         for value in rejected {
             XCTAssertFalse(try ThunderEndpoint.isAllowedAdapterURL(XCTUnwrap(URL(string: value)), manifestURL: manifest), value)
+        }
+    }
+
+    func testDefaultManifestAllowsOnlyItsOwnHTTPSOrigin() throws {
+        let base = "raw.githubusercontent.com/av5ja/av5ja_thunder_sdk/master/dist/adapter/v1/splatnet3-adapter.js"
+        XCTAssertTrue(try ThunderEndpoint.isAllowedAdapterURL(XCTUnwrap(URL(string: "https://\(base)"))))
+        let rejected: [String] = [
+            "http://\(base)",
+            "https://api.splatnet3.com/v3/adapter/v1/splatnet3-adapter.js",
+            "https://github.com/av5ja/av5ja_thunder_sdk/raw/master/dist/adapter/v1/splatnet3-adapter.js",
+            "https://raw.githubusercontent.com.evil.example/splatnet3-adapter.js",
+            "https://raw.githubusercontent.com:444/splatnet3-adapter.js",
+        ]
+        for value in rejected {
+            XCTAssertFalse(try ThunderEndpoint.isAllowedAdapterURL(XCTUnwrap(URL(string: value))), value)
         }
     }
 

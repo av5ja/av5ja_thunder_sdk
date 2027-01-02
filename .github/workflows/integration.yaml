@@ -37,7 +37,7 @@ jobs:
       - name: Setup Bun
         uses: oven-sh/setup-bun@v2
         with:
-          bun-version: latest
+          bun-version-file: adapter/package.json
 
       # Gate 5/5 — commit message lint (installed isolated in $RUNNER_TEMP/commitlint).
       - name: Install commitlint (isolated)
@@ -148,6 +148,33 @@ jobs:
             fi
           done < <(git ls-files -z -- '*.swift')
           exit "$FAILED"
+
+  adapter:
+    name: Adapter (TS -> JS)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@v2
+        with:
+          bun-version-file: adapter/package.json
+
+      - name: Install adapter dependencies
+        run: bun install --cwd adapter --frozen-lockfile
+
+      - name: Typecheck
+        run: bun run --cwd adapter typecheck
+
+      - name: Verify built adapter is up to date
+        run: bun scripts/build-adapter.mjs --check
+
+      - name: Test adapter
+        run: bun scripts/test-adapter.mjs
 
   # Docs-only skip (Ubuntu): a documentation-only change never boots a macOS VM.
   change-scope:

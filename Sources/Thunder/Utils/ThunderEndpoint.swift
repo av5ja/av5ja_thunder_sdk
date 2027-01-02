@@ -28,7 +28,9 @@ public enum ThunderEndpoint: Sendable {
     public static let defaultStatsURL: URL = makeDefaultURL("https://stats.splatnet3.com")
 
     /// Default signed adapter manifest URL. The path carries the schema version so a future schema never breaks older SDKs.
-    public static let defaultAdapterManifestURL: URL = makeDefaultURL("https://api.splatnet3.com/v3/adapter/v1/manifest.json")
+    public static let defaultAdapterManifestURL: URL = makeDefaultURL(
+        "https://raw.githubusercontent.com/av5ja/av5ja_thunder_sdk/master/dist/adapter/v1/manifest.json"
+    )
 
     private static let storage: OSAllocatedUnfairLock<Storage> = .init(initialState: .init())
 

@@ -1,0 +1,12 @@
+{
+  "manifestVersion": 1,
+  "keyId": "prod-2027-01",
+  "publishedAt": "2027-01-02T05:31:05Z",
+  "schemaVersion": 1,
+  "version": "1.0.0",
+  "minSDKVersion": "1.0.0",
+  "scriptSHA256": "1d1c26a558bbeb8806558a8f1a428b2c0796d3628fb0b19c10a0fe9c86ab11bb",
+  "scriptSize": 33376,
+  "scriptURL": "https://raw.githubusercontent.com/av5ja/av5ja_thunder_sdk/master/dist/adapter/v1/splatnet3-adapter.js",
+  "signature": "wStauXQfdJjJV0lNdAacGk9Na2c8DKj3nbYvCn+eTn0J8p0mv1MOviqp5fd9MiFcUFEbprSKLqfrnMf6BVgGCA=="
+}

@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Tests splatnet3-adapter.js in a VM context without host globals, plus the signing CLI.
+// Tests splatnet3-adapter.js in a VM context without host globals, plus the signing CLI and the signed distribution.
 //
 //   bun scripts/test-adapter.mjs   (or node)
 //
@@ -19,6 +19,9 @@ import { canonicalPayload, parseSeed, rawPublicKey, signManifest, verifyManifest
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const RESOURCES = path.join(ROOT, "Sources/Firebolt/Resources");
 const SOURCE = readFileSync(path.join(RESOURCES, "splatnet3-adapter.js"), "utf8");
+const DISTRIBUTION = path.join(ROOT, "dist/adapter/v1");
+/** Raw Ed25519 public keys trusted by the SDK, by key ID */
+const PRODUCTION_KEYS = { "prod-2027-01": "ebnt1zjaUwgD7rPysftE/RcR4Y6O3EzVJ/Wg22VcVYU=" };
 const ENEMY_IDS = [4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 17, 20];
 const UNKNOWN_HASH = "ab".repeat(32);
 
@@ -810,6 +813,29 @@ test("signing CLI", () => {
   } finally {
     rmSync(directory, { recursive: true, force: true });
   }
+});
+
+// MARK: Signed distribution
+
+test("the distributed script is byte-identical to the bundled one", () => {
+  const bundled = readFileSync(path.join(RESOURCES, "splatnet3-adapter.js"));
+  const distributed = readFileSync(path.join(DISTRIBUTION, "splatnet3-adapter.js"));
+  assert.ok(bundled.equals(distributed), "Run: bun scripts/build-adapter.mjs");
+});
+
+test("the distributed manifest is signed by the production key", () => {
+  const manifest = JSON.parse(readFileSync(path.join(DISTRIBUTION, "manifest.json"), "utf8"));
+  const script = readFileSync(path.join(DISTRIBUTION, "splatnet3-adapter.js"));
+  assert.ok(Object.hasOwn(PRODUCTION_KEYS, manifest.keyId), `Unknown key ID ${manifest.keyId}`);
+  const key = Buffer.from(PRODUCTION_KEYS[manifest.keyId], "base64");
+  assert.equal(verifyManifest(manifest, script, key), true, "Sign it again with scripts/sign-adapter.mjs");
+  assert.equal(manifest.manifestVersion, 1);
+  assert.equal(manifest.schemaVersion, adapter.evaluate("SplatNet3Adapter.schemaVersion"));
+  assert.equal(manifest.version, adapter.evaluate("SplatNet3Adapter.adapterVersion"));
+  assert.equal(
+    manifest.scriptURL,
+    "https://raw.githubusercontent.com/av5ja/av5ja_thunder_sdk/master/dist/adapter/v1/splatnet3-adapter.js"
+  );
 });
 
 // MARK: Parity with real captures (optional)

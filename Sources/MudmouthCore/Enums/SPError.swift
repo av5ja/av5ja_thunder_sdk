@@ -104,33 +104,24 @@ public enum SPError: Error, Equatable {
 }
 
 extension SPError: LocalizedError {
+    /// `SPError error N`のような表示にならないように、全てのケースで説明を返す
+    ///
+    /// ログや画面に出力されるので、レスポンスの内容を含みうる値は形式を検証してから含める
     public var errorDescription: String? {
         switch self {
-        case .Token:
-            nil
         case let .DecodingFailed(error):
-            switch error {
-            case let .typeMismatch(_, context):
-                context.debugDescription
-            case let .valueNotFound(_, context):
-                context.debugDescription
-            case let .keyNotFound(_, context):
-                context.debugDescription
-            case let .dataCorrupted(context):
-                context.debugDescription
-            @unknown default:
-                nil
-            }
-        case .FileNotFound:
-            nil
-        case .DataNotFound:
-            nil
-        case .StatusCode:
-            nil
+            error.adapterDiagnosticCode ?? title
+        case let .StatusCode(_, statusCode):
+            "\(title) (HTTP \(statusCode))"
+        case let .UnsupportedHash(hash):
+            hash.isPrintableHash ? "\(title) (\(hash))" : title
+        case let .UnsupportedId(id):
+            "\(title) (\(id))"
         case .Unauthorized:
             "Session expired. Reconnect via the Nintendo Switch App."
-        default:
-            nil
+        case .Token, .FileNotFound, .DataNotFound, .EncodingFailed, .RequestTimeout, .ResponseValidationFailed,
+             .ResponseSerializationFailed, .SessionTaskFailed, .UnknownError, .FatalError, .InvalidSignature:
+            title
         }
     }
 
@@ -166,5 +157,45 @@ extension SPError: LocalizedError {
         default:
             nil
         }
+    }
+}
+
+private extension DecodingError {
+    /// アダプターが設定した固定の診断コード。それ以外の`debugDescription`はレスポンスの内容を含みうるので`nil`を返す
+    var adapterDiagnosticCode: String? {
+        let code: String
+        switch self {
+        case let .typeMismatch(_, context), let .valueNotFound(_, context), let .keyNotFound(_, context), let .dataCorrupted(context):
+            code = context.debugDescription
+        @unknown default:
+            return nil
+        }
+        guard code.hasPrefix("adapter_"), code.utf8.count <= 64 else {
+            return nil
+        }
+        return code.utf8.allSatisfy { $0.isLowercaseLetter || $0.isDigit || $0 == UInt8(ascii: "_") } ? code : nil
+    }
+}
+
+private extension String {
+    /// 説明に含めてよい形式のハッシュかどうか
+    var isPrintableHash: Bool {
+        !isEmpty && utf8.count <= 64 && utf8.allSatisfy { byte in
+            byte.isLowercaseLetter || byte.isUppercaseLetter || byte.isDigit || byte == UInt8(ascii: "_") || byte == UInt8(ascii: "-")
+        }
+    }
+}
+
+private extension UInt8 {
+    var isLowercaseLetter: Bool {
+        (UInt8(ascii: "a") ... UInt8(ascii: "z")).contains(self)
+    }
+
+    var isUppercaseLetter: Bool {
+        (UInt8(ascii: "A") ... UInt8(ascii: "Z")).contains(self)
+    }
+
+    var isDigit: Bool {
+        (UInt8(ascii: "0") ... UInt8(ascii: "9")).contains(self)
     }
 }

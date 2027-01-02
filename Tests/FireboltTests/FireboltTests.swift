@@ -35,15 +35,18 @@ internal final class FireboltTests: XCTestCase {
     // MARK: - Error classification
 
     func testUnauthorizedStatus() async throws {
-        try await assertFetch(status: 401) { error in
-            guard case .Unauthorized? = error as? SPError else {
-                return XCTFail("\(error)")
+        // SplatNet3の403も再ログインが必要なエラーとして扱う
+        for status in [401, 403] {
+            try await assertFetch(status: status) { error in
+                guard case .Unauthorized? = error as? SPError else {
+                    return XCTFail("\(status): \(error)")
+                }
             }
         }
     }
 
     func testOtherStatusesAreNotUnauthorized() async throws {
-        for status in [400, 403, 404, 429, 500, 503] {
+        for status in [400, 404, 429, 500, 503] {
             try await assertFetch(status: status) { error in
                 guard case .StatusCode(_, status)? = error as? SPError else {
                     return XCTFail("\(status): \(error)")
@@ -150,17 +153,19 @@ internal final class FireboltTests: XCTestCase {
     }
 
     func testRetriesWithNewerStoredCredential() async throws {
-        let store: MemoryStore = try .init(Self.credential("old"))
         let renewed: UserInfo = try Self.credential("new")
-        StubURLProtocol.handler = { request in
-            guard request.value(forHTTPHeaderField: "Authorization") == "Bearer new" else {
-                store.credential = renewed
-                return .success((401, Data("{}".utf8)))
+        for status in [401, 403] {
+            let store: MemoryStore = try .init(Self.credential("old"))
+            StubURLProtocol.handler = { request in
+                guard request.value(forHTTPHeaderField: "Authorization") == "Bearer new" else {
+                    store.credential = renewed
+                    return .success((status, Data("{}".utf8)))
+                }
+                return .success((200, Data("ok".utf8)))
             }
-            return .success((200, Data("ok".utf8)))
+            let data: Data = try await Self.firebolt(store: store).fetch(CoopHistoryQuery())
+            XCTAssertEqual(data, Data("ok".utf8), "\(status)")
         }
-        let data: Data = try await Self.firebolt(store: store).fetch(CoopHistoryQuery())
-        XCTAssertEqual(data, Data("ok".utf8))
     }
 
     func testRefreshAlwaysCompletesExactlyOnce() throws {

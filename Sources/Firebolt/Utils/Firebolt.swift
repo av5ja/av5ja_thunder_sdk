@@ -97,8 +97,28 @@ open class Firebolt: Session, @unchecked Sendable {
         case let .success(data):
             return data
         case let .failure(error):
-            throw SPError.map(error, response: response.response)
+            let mapped: any Error = SPError.map(error, response: response.response)
+            if !(mapped is CancellationError) {
+                Logger.error(Self.failureMessage(for: mapped, request: response.request, response: response.response))
+            }
+            throw mapped
         }
+    }
+
+    /// 失敗したリクエストのログを作成する
+    ///
+    /// ヘッダーやクエリには認証情報が含まれうるので、メソッドとホストとパスとステータスコードだけを含める。
+    /// `SPError`以外のエラーの説明には認証情報やURLが含まれうるので、型名だけを含める
+    internal static func failureMessage(for error: any Error, request: URLRequest?, response: HTTPURLResponse?) -> String {
+        let url: URL? = request?.url ?? response?.url
+        let target = "\(url?.host ?? "")\(url?.path ?? "")"
+        let summary: String = (error as? SPError).map { $0.errorDescription ?? $0.title } ?? String(describing: type(of: error))
+        // `SPError.StatusCode`の説明にはステータスコードが含まれるので、重複させない
+        let status: String? = response.map { "HTTP \($0.statusCode)" }.flatMap { summary.contains($0) ? nil : $0 }
+        return [request?.httpMethod, target, status, summary]
+            .compactMap { $0 }
+            .filter { !$0.isEmpty }
+            .joined(separator: " ")
     }
 
     private func decode<T: Decodable>(_ type: T.Type, from data: Data) throws -> T {

@@ -42,7 +42,7 @@ internal final class CredentialAuthenticator: Authenticator {
     }
 
     func didRequest(_ urlRequest: URLRequest, with response: HTTPURLResponse, failDueToAuthenticationError error: any Error) -> Bool {
-        response.statusCode == 401
+        SPError.isAuthenticationStatus(response.statusCode, for: response.url ?? urlRequest.url)
     }
 
     func isRequest(_ urlRequest: URLRequest, authenticatedWith credential: UserInfo) -> Bool {

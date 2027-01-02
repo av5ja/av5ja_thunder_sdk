@@ -1,0 +1,82 @@
+{
+  "data": {
+    "coopRecord": {
+      "stageHighestRecords": [
+        {
+          "coopStage": {
+            "id": "Q29vcFN0YWdlLTE="
+          },
+          "grade": {
+            "id": "Q29vcEdyYWRlLTg="
+          },
+          "gradePoint": 400
+        },
+        {
+          "coopStage": {
+            "id": "Q29vcFN0YWdlLTk="
+          },
+          "grade": null,
+          "gradePoint": null
+        }
+      ],
+      "bigRunRecord": {
+        "records": {
+          "edges": [
+            {
+              "node": {
+                "coopStage": {
+                  "id": "Q29vcFN0YWdlLTEwNg=="
+                },
+                "startTime": "2026-12-05T00:00:00Z",
+                "endTime": "2026-12-07T00:00:00Z",
+                "highestGrade": {
+                  "id": "Q29vcEdyYWRlLTg="
+                },
+                "highestGradePoint": 300,
+                "highestJobScore": 140,
+                "rankPercentile": 20,
+                "trophy": "SILVER"
+              }
+            },
+            {
+              "node": {
+                "coopStage": {
+                  "id": "Q29vcFN0YWdlLTEwMg=="
+                },
+                "startTime": "2026-09-05T00:00:00Z",
+                "endTime": "2026-09-07T00:00:00Z",
+                "highestGrade": null,
+                "highestGradePoint": null,
+                "highestJobScore": null,
+                "rankPercentile": null,
+                "trophy": null
+              }
+            }
+          ]
+        }
+      },
+      "defeatEnemyRecords": [
+        {
+          "enemy": {
+            "coopEnemyId": 4
+          },
+          "defeatCount": 120
+        },
+        {
+          "enemy": {
+            "coopEnemyId": 20
+          },
+          "defeatCount": 30
+        }
+      ],
+      "defeatBossRecords": [
+        {
+          "enemy": {
+            "coopEnemyId": 23
+          },
+          "defeatCount": 10
+        }
+      ]
+    }
+  }
+}

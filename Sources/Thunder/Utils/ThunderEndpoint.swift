@@ -14,16 +14,21 @@ public enum ThunderEndpoint: Sendable {
     private struct Storage: Sendable {
         var apiBaseURL: URL?
         var statsURL: URL?
+        var adapterManifestURL: URL?
     }
 
     internal static let apiBaseURLInfoKey = "THUNDER_API_BASE_URL"
     internal static let statsURLInfoKey = "THUNDER_STATS_URL"
+    internal static let adapterManifestURLInfoKey = "THUNDER_ADAPTER_MANIFEST_URL"
 
     /// Default API base URL (`https://api.splatnet3.com`).
     public static let defaultAPIBaseURL: URL = makeDefaultURL("https://api.splatnet3.com")
 
     /// Default Stats web URL (`https://stats.splatnet3.com`).
     public static let defaultStatsURL: URL = makeDefaultURL("https://stats.splatnet3.com")
+
+    /// Default signed adapter manifest URL. The path carries the schema version so a future schema never breaks older SDKs.
+    public static let defaultAdapterManifestURL: URL = makeDefaultURL("https://api.splatnet3.com/v3/adapter/v1/manifest.json")
 
     private static let storage: OSAllocatedUnfairLock<Storage> = .init(initialState: .init())
 
@@ -37,14 +42,24 @@ public enum ThunderEndpoint: Sendable {
         resolveStatsURL(bundle: .main)
     }
 
+    /// Active adapter manifest URL (always HTTPS) resolved from runtime override, `Info.plist`, or `defaultAdapterManifestURL`.
+    public static var adapterManifestURL: URL {
+        resolveAdapterManifestURL(bundle: .main)
+    }
+
     /// Configures runtime endpoint overrides. Passing `nil` leaves the corresponding override unchanged.
-    public static func configure(apiBaseURL: URL? = nil, statsURL: URL? = nil) {
+    ///
+    /// An `adapterManifestURL` that is not plain HTTPS (or carries userinfo or a fragment) is ignored.
+    public static func configure(apiBaseURL: URL? = nil, statsURL: URL? = nil, adapterManifestURL: URL? = nil) {
         storage.withLock { state in
             if let apiBaseURL {
                 state.apiBaseURL = apiBaseURL
             }
             if let statsURL {
                 state.statsURL = statsURL
+            }
+            if let adapterManifestURL, secureOrigin(of: adapterManifestURL) != nil {
+                state.adapterManifestURL = adapterManifestURL
             }
         }
     }
@@ -54,7 +69,16 @@ public enum ThunderEndpoint: Sendable {
         storage.withLock { state in
             state.apiBaseURL = nil
             state.statsURL = nil
+            state.adapterManifestURL = nil
         }
+    }
+
+    /// Returns whether `url` is plain HTTPS and shares the allowlisted origin (host and effective port) of `manifestURL`.
+    public static func isAllowedAdapterURL(_ url: URL, manifestURL: URL = adapterManifestURL) -> Bool {
+        guard let origin = secureOrigin(of: url), let allowed = secureOrigin(of: manifestURL) else {
+            return false
+        }
+        return origin == allowed
     }
 
     internal static func resolveAPIBaseURL(bundle: Bundle) -> URL {
@@ -71,6 +95,16 @@ public enum ThunderEndpoint: Sendable {
         return bundleURL(forInfoDictionaryKey: statsURLInfoKey, bundle: bundle) ?? defaultStatsURL
     }
 
+    internal static func resolveAdapterManifestURL(bundle: Bundle) -> URL {
+        if let override = storage.withLock(\.adapterManifestURL) {
+            return override
+        }
+        guard let url = bundleURL(forInfoDictionaryKey: adapterManifestURLInfoKey, bundle: bundle), secureOrigin(of: url) != nil else {
+            return defaultAdapterManifestURL
+        }
+        return url
+    }
+
     internal static func validatedHTTPURL(from rawValue: String) -> URL? {
         let trimmed: String = rawValue.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty,
@@ -84,6 +118,21 @@ public enum ThunderEndpoint: Sendable {
             return nil
         }
         return url
+    }
+
+    /// `host:port` of an HTTPS URL, or `nil` when the URL is not HTTPS, has no host, or carries userinfo or a fragment.
+    private static func secureOrigin(of url: URL) -> String? {
+        guard let components = URLComponents(url: url, resolvingAgainstBaseURL: true),
+              components.scheme?.lowercased() == "https",
+              components.user == nil,
+              components.password == nil,
+              components.fragment == nil,
+              let host = components.host?.lowercased(),
+              !host.isEmpty
+        else {
+            return nil
+        }
+        return "\(host):\(components.port ?? 443)"
     }
 
     private static func bundleURL(forInfoDictionaryKey key: String, bundle: Bundle) -> URL? {

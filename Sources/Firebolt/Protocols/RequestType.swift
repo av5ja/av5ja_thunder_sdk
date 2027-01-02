@@ -62,6 +62,13 @@ public extension RequestType {
 
     /// URLリクエストに変換する
     func asURLRequest() throws -> URLRequest {
+        try asURLRequest(hashOverride: nil)
+    }
+}
+
+internal extension RequestType {
+    /// - Parameter hashOverride: 指定した場合は`hash`の代わりに利用するPersisted Queryのハッシュ
+    func asURLRequest(hashOverride: String?) throws -> URLRequest {
         // swiftlint:disable:next force_unwrapping
         let url: URL = .init(string: baseURL.appendingPathComponent(path).absoluteString.removingPercentEncoding!)!
         var request = URLRequest(url: url)
@@ -75,7 +82,7 @@ public extension RequestType {
             "extensions": [
                 "persistedQuery": [
                     "version": 1,
-                    "sha256Hash": hash.rawValue,
+                    "sha256Hash": hashOverride ?? hash.rawValue,
                 ] as [String: Any],
             ],
         ]

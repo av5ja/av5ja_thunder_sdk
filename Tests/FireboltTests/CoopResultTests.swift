@@ -175,7 +175,7 @@ internal final class CoopResultTests: XCTestCase {
         let oldHash: String = SHA256Hash.CoopHistoryDetailQuery.rawValue
         let newHash: String = .init(repeating: "a", count: 64)
         let server: StubServer = .init()
-        server.install(splatNet: try Self.rejectingDetailHash(oldHash))
+        try server.install(splatNet: Self.rejectingDetailHash(oldHash))
         let script: Data = try AdapterRelease.script("1.1.0", replacing: [(oldHash, newHash)])
         try AdapterRelease(version: "1.1.0", script: script).publish(to: server)
         let firebolt: Firebolt = try Self.firebolt(store: MemoryStore(Self.credential("token")), adapterEngine: .init(store: sandbox.store()))
@@ -187,7 +187,7 @@ internal final class CoopResultTests: XCTestCase {
 
     func testPersistedQueryNotFoundWithoutUpdateFailsBeforeFanningOut() async throws {
         let server: StubServer = .init()
-        server.install(splatNet: try Self.rejectingDetailHash(SHA256Hash.CoopHistoryDetailQuery.rawValue))
+        try server.install(splatNet: Self.rejectingDetailHash(SHA256Hash.CoopHistoryDetailQuery.rawValue))
         do {
             _ = try await Self.firebolt().getCoopResults()
             XCTFail("must throw")

@@ -179,7 +179,7 @@ internal final class ScriptAdapterStoreTests: XCTestCase {
     func testRejectsInvalidManifests() async throws {
         let script: Data = try AdapterRelease.script("1.1.0")
         let base: AdapterRelease = .init(version: "1.1.0", script: script)
-        let cases: [Rejection<(inout AdapterRelease) -> Void>] = [
+        let cases: [Rejection < (inout AdapterRelease) -> Void>] = [
             .init("signature", .invalidSignature) { $0.isSignatureTampered = true },
             .init("manifestVersion", .invalidManifest) { $0.manifestVersion = 2 },
             .init("schemaVersion", .invalidManifest) { $0.schemaVersion = 2 },

@@ -78,7 +78,7 @@ internal final class ScriptAdapterSecurityStateTests: XCTestCase {
         try marker.write(to: sandbox.markerURL)
 
         let stateStore: FaultyStateStore = .init(sandbox.stateStore)
-        let store: ScriptAdapterStore = try self.store(stateStore)
+        let store: ScriptAdapterStore = try store(stateStore)
         for failing in [stateStore.canLoad, stateStore.canSave] {
             failing.withValue { $0 = false }
             try await assertBundledOnly(store)
@@ -96,7 +96,7 @@ internal final class ScriptAdapterSecurityStateTests: XCTestCase {
 
     func testUpdateIsNotPromotedUnlessSecurityStateIsSaved() async throws {
         let stateStore: FaultyStateStore = .init(sandbox.stateStore)
-        let store: ScriptAdapterStore = try self.store(stateStore)
+        let store: ScriptAdapterStore = try store(stateStore)
         _ = try await store.currentGeneration()
         try publish("1.1.0")
         stateStore.canSave.withValue { $0 = false }
@@ -135,7 +135,7 @@ internal final class ScriptAdapterSecurityStateTests: XCTestCase {
     func testUnsavedQuarantineIsWrittenByNextSave() async throws {
         let script: Data = try publish("1.1.0")
         let stateStore: FaultyStateStore = .init(sandbox.stateStore)
-        let store: ScriptAdapterStore = try self.store(stateStore)
+        let store: ScriptAdapterStore = try store(stateStore)
         let installed: AdapterRefreshOutcome = await store.refreshIfNeeded()
         XCTAssertEqual(installed, .updated)
         stateStore.canSave.withValue { $0 = false }

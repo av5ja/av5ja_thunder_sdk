@@ -123,7 +123,7 @@ internal struct AdapterRelease {
     /// 同梱のスクリプトのバージョンを差し替えて、`replacing`を順に適用する
     static func script(_ version: String, replacing: [(String, String)] = []) throws -> Data {
         var source: String = try XCTUnwrap(String(data: ScriptAdapterResources.bundled.script(), encoding: .utf8))
-        let all: [(String, String)] = [("ADAPTER_VERSION = \"1.0.0\"", "ADAPTER_VERSION = \"\(version)\"")] + replacing
+        let all = [("ADAPTER_VERSION = \"1.0.0\"", "ADAPTER_VERSION = \"\(version)\"")] + replacing
         for (target, replacement) in all {
             XCTAssertTrue(source.contains(target), target)
             source = source.replacingOccurrences(of: target, with: replacement)
@@ -199,7 +199,7 @@ internal enum GoldenPayload {
         var root: [String: Any] = try XCTUnwrap(details().first)
         var data: [String: Any] = try XCTUnwrap(root["data"] as? [String: Any])
         var body: [String: Any] = try XCTUnwrap(data["coopHistoryDetail"] as? [String: Any])
-        let suffix: String = "\(time)_\(uuid.uuidString.lowercased())"
+        let suffix = "\(time)_\(uuid.uuidString.lowercased())"
         body["id"] = try retarget(body["id"], suffix: suffix)
         body["playedTime"] = playTime.formatted(.iso8601)
         body["myResult"] = try retargetMember(body["myResult"], suffix: suffix)

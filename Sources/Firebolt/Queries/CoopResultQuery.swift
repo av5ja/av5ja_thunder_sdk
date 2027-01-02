@@ -102,7 +102,7 @@ private extension Data {
     /// 対になっていないサロゲートのエスケープを`\uFFFD`に置き換える。検証にだけ利用する
     func replacingUnpairedSurrogates() -> Data {
         var bytes: [UInt8] = .init(self)
-        /// `index`から始まる`\uXXXX`の値
+        // `index`から始まる`\uXXXX`の値
         func escapedUnit(at index: Int) -> UInt16? {
             guard index + 6 <= bytes.count, bytes[index] == UInt8(ascii: "\\"), bytes[index + 1] == UInt8(ascii: "u") else {
                 return nil
@@ -112,7 +112,7 @@ private extension Data {
                 value = value.flatMap { value in Character(.init(digit)).hexDigitValue.map { value << 4 | UInt16($0) } }
             }
         }
-        var index: Int = 0
+        var index = 0
         while index < bytes.count {
             guard bytes[index] == UInt8(ascii: "\\") else {
                 index += 1

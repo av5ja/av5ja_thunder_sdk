@@ -85,7 +85,7 @@ internal final class ScriptAdapterEngineTests: XCTestCase {
             "atob", "btoa", "TextDecoder", "Buffer", "crypto", "importScripts",
         ]
         let list: String = names.map { "'\($0)'" }.joined(separator: ",")
-        let body: String = "return JSON.stringify([\(list)].filter(function (name) { return typeof globalThis[name] !== 'undefined'; }));"
+        let body = "return JSON.stringify([\(list)].filter(function (name) { return typeof globalThis[name] !== 'undefined'; }));"
         let output: Data = try await transform(fakeScript(transform: body))
         XCTAssertEqual(String(data: output, encoding: .utf8), "[]")
         let fetchType: Data = try await transform(fakeScript(transform: "return typeof fetch;"))

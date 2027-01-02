@@ -283,7 +283,7 @@ internal final class FireboltTests: XCTestCase {
         let sandbox: AdapterSandbox = .init()
         addTeardownBlock { sandbox.remove() }
         let hash: String = .init(repeating: "f", count: 64)
-        let known: String = "6e58a0747ab899badcb6f351512c6034e0a49bd6453281f32c7f550a2132fd65"
+        let known = "6e58a0747ab899badcb6f351512c6034e0a49bd6453281f32c7f550a2132fd65"
         let original: String = try XCTUnwrap(String(data: GoldenPayload.data(.histories), encoding: .utf8))
         let payload: Data = .init(original.replacingOccurrences(of: known, with: hash).utf8)
         let server: StubServer = .init()

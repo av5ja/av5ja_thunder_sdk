@@ -46,6 +46,16 @@ public extension SPError {
 }
 
 extension SPError {
+    /// SplatNet3のホスト名
+    static let splatNetHost: String = "api.lp1.av5ja.srv.nintendo.net"
+
+    /// 再ログインが必要なステータスコードかどうかを返す
+    ///
+    /// SplatNet3は認証情報が無効な場合に403を返すことがあるが、他のホストの403は再ログインしても解決しない
+    static func isAuthenticationStatus(_ statusCode: Int, for url: URL?) -> Bool {
+        statusCode == 401 || (statusCode == 403 && url?.host?.lowercased() == splatNetHost)
+    }
+
     /// 通信エラーを呼び出し元に返すエラーに変換する
     ///
     /// `Unauthorized`はVPNでの再ログインを引き起こすので、認証エラーの場合にだけ返す
@@ -54,7 +64,9 @@ extension SPError {
             return CancellationError()
         }
         if let response: HTTPURLResponse = response, !(200 ..< 300).contains(response.statusCode) {
-            return response.statusCode == 401 ? SPError.Unauthorized : SPError.StatusCode(response.url, response.statusCode)
+            return isAuthenticationStatus(response.statusCode, for: response.url)
+                ? SPError.Unauthorized
+                : SPError.StatusCode(response.url, response.statusCode)
         }
         switch error {
         case let error as AFError:

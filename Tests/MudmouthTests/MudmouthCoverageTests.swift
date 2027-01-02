@@ -380,7 +380,7 @@ internal extension MudmouthCoverageTests {
         }
     }
 
-    func testDecodingErrorsExposeContextDescription() {
+    func testDecodingErrorsHideContextDescription() {
         let context: DecodingError.Context = .init(codingPath: [], debugDescription: "broken")
         let errors: [DecodingError] = [
             .typeMismatch(Int.self, context),
@@ -389,7 +389,7 @@ internal extension MudmouthCoverageTests {
             .dataCorrupted(context),
         ]
         for error: DecodingError in errors {
-            XCTAssertEqual(SPError.DecodingFailed(error).errorDescription, "broken")
+            XCTAssertEqual(SPError.DecodingFailed(error).errorDescription, "Decoding Failed")
         }
     }
 }
